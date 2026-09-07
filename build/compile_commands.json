@@ -1,0 +1,98 @@
+[
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\Camera.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\Camera.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/Camera.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/Camera.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\Color.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\Color.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/Color.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/Color.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\Display.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\Display.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/Display.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/Display.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\Framebuffer.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\Framebuffer.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/Framebuffer.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/Framebuffer.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\Janela.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\Janela.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/Janela.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/Janela.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\main.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\main.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/main.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/main.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\Material.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\Material.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/Material.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/Material.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\PointLight.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\PointLight.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/PointLight.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/PointLight.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\Ray.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\Ray.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/Ray.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/Ray.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\Renderer.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\Renderer.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/Renderer.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/Renderer.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\Scene.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\Scene.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/Scene.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/Scene.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\SceneLoader.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\SceneLoader.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/SceneLoader.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/SceneLoader.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\primitives\\Cylinder.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\primitives\\Cylinder.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/primitives/Cylinder.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/primitives/Cylinder.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\primitives\\Plane.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\primitives\\Plane.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/primitives/Plane.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/primitives/Plane.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\primitives\\Sphere.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\primitives\\Sphere.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/primitives/Sphere.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/primitives/Sphere.cpp.obj"
+},
+{
+  "directory": "C:/Users/thais/Documents/projetos/CG/rendering/build",
+  "command": "C:\\msys64\\ucrt64\\bin\\g++.exe -DGLFW_DLL @CMakeFiles\\raytracer.dir\\includes_CXX.rsp -g -std=c++17 -o CMakeFiles\\raytracer.dir\\src\\Vector3.cpp.obj -c C:\\Users\\thais\\Documents\\projetos\\CG\\rendering\\src\\Vector3.cpp",
+  "file": "C:/Users/thais/Documents/projetos/CG/rendering/src/Vector3.cpp",
+  "output": "CMakeFiles/raytracer.dir/src/Vector3.cpp.obj"
+}
+]
