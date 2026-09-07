@@ -1,3 +1,0 @@
-C:/Users/thais/Documents/projetos/CG/rendering/build/CMakeFiles/raytracer.dir
-C:/Users/thais/Documents/projetos/CG/rendering/build/CMakeFiles/edit_cache.dir
-C:/Users/thais/Documents/projetos/CG/rendering/build/CMakeFiles/rebuild_cache.dir
