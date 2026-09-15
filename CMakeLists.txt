@@ -19,6 +19,7 @@ set(RAYTRACER_SOURCES
     src/Renderer.cpp
     src/Scene.cpp
     src/SceneLoader.cpp
+    src/primitives/Cone.cpp
     src/primitives/Cylinder.cpp
     src/primitives/Plane.cpp
     src/primitives/Sphere.cpp

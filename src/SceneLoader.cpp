@@ -1,4 +1,5 @@
 #include "SceneLoader.h"
+#include "Cone.h"
 #include "Cylinder.h"
 #include "Plane.h"
 #include "Sphere.h"
@@ -62,6 +63,15 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             float n;
             in>>n;
             s.objects.push_back(std::make_shared<Cylinder>(baseCenter,direction,radius,height,Material(ka,kd,ks,n)));
+        }else if (t=="cone"){
+            auto baseCenter=v3(in);
+            auto direction=v3(in);
+            float radius,height;
+            in>>radius>>height;
+            auto ka=col(in),kd=col(in),ks=col(in);
+            float n;
+            in>>n;
+            s.objects.push_back(std::make_shared<Cone>(baseCenter,direction,radius,height,Material(ka,kd,ks,n)));
         }else if (t=="plane"){
             auto point=v3(in);
             auto normal=v3(in);
