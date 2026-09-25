@@ -1,0 +1,37 @@
+#pragma once
+
+#include "Object.h"
+#include <array>
+#include <vector>
+
+struct MeshVertex{
+    int id;
+    Vector3 position;
+};
+
+struct MeshEdge{
+    int id;
+    int startVertexId;
+    int endVertexId;
+};
+
+struct MeshFace{
+    int id;
+    std::array<int,3> vertexIds;
+};
+
+class Mesh: public Object{
+    std::vector<MeshVertex> vertices_;
+    std::vector<MeshEdge> edges_;
+    std::vector<MeshFace> faces_;
+    Material material_;
+
+    static std::vector<MeshEdge> buildEdges(const std::vector<MeshFace>&);
+    const MeshVertex& vertexById(int)const;
+    std::array<Vector3,3> faceVertices(const MeshFace&)const;
+
+public:
+    Mesh(std::vector<MeshVertex>,std::vector<MeshFace>);
+    Mesh(std::vector<MeshVertex>,std::vector<MeshFace>,const Material&);
+    bool intersect(const Ray&,float,float,HitRecord&)const override;
+};

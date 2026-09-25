@@ -1,12 +1,14 @@
 #include "SceneLoader.h"
 #include "Cone.h"
 #include "Cylinder.h"
+#include "Mesh.h"
 #include "Plane.h"
 #include "Sphere.h"
 #include "Texture.h"
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
+#include <utility>
 
 static Vector3 v3(std::istream&i){
     float x,y,z;
@@ -18,6 +20,14 @@ static Color col(std::istream&i){
     float r,g,b;
     i>>r>>g>>b;
     return{r,g,b};
+}
+
+static int objVertexIndex(const std::string& token,std::size_t vertexCount){
+    const std::size_t separator=token.find('/');
+    const int index=std::stoi(token.substr(0,separator));
+    if(index==0)throw std::runtime_error("Indice de vertice OBJ nao pode ser zero");
+    if(index>0)return index-1;
+    return static_cast<int>(vertexCount)+index;
 }
 
 Scene SceneLoader::loadFromFile(const std::string&f){
@@ -81,6 +91,36 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             float n;
             in>>n;
             s.objects.push_back(std::make_shared<Cone>(baseCenter,direction,radius,height,Material(ka,kd,ks,n)));
+        }else if(t=="mesh"){
+            std::vector<MeshVertex> vertices;
+            std::vector<MeshFace> faces;
+            std::string meshToken;
+            while(in>>meshToken){
+                if(meshToken[0]=='#'){
+                    std::string line;
+                    std::getline(in,line);
+                    continue;
+                }
+                if(meshToken=="endmesh")break;
+                if(meshToken=="v"){
+                    vertices.push_back({static_cast<int>(vertices.size()),v3(in)});
+                }else if(meshToken=="f"){
+                    std::string first,second,third;
+                    if(!(in>>first>>second>>third))
+                        throw std::runtime_error("Face de mesh deve ter tres vertices");
+                    faces.push_back({static_cast<int>(faces.size()),{
+                        objVertexIndex(first,vertices.size()),
+                        objVertexIndex(second,vertices.size()),
+                        objVertexIndex(third,vertices.size())}});
+                }else{
+                    throw std::runtime_error("Token desconhecido dentro da mesh: "+meshToken);
+                }
+            }
+            if(meshToken!="endmesh")throw std::runtime_error("Mesh sem endmesh");
+            auto ka=col(in),kd=col(in),ks=col(in);
+            float n;
+            in>>n;
+            s.objects.push_back(std::make_shared<Mesh>(std::move(vertices),std::move(faces),Material(ka,kd,ks,n)));
         }else if (t=="plane"){
             auto point=v3(in);
             auto normal=v3(in);

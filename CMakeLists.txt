@@ -22,6 +22,7 @@ set(RAYTRACER_SOURCES
     src/Texture.cpp
     src/primitives/Cone.cpp
     src/primitives/Cylinder.cpp
+    src/primitives/Mesh.cpp
     src/primitives/Plane.cpp
     src/primitives/Sphere.cpp
     src/Vector3.cpp
