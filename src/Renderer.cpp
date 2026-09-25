@@ -2,6 +2,19 @@
 #include <limits>
 #include <cmath>
 #include <iostream>
+#include <algorithm>
+
+static Color sampleTexture(const TextureMatrix& texture,float u,float v){
+    const std::size_t height=texture.size();
+    const std::size_t width=texture[0].size();
+    const auto wrap=[](float coordinate){
+        coordinate-=std::floor(coordinate);
+        return coordinate<0.f?coordinate+1.f:coordinate;
+    };
+    const std::size_t x=std::min(width-1,static_cast<std::size_t>(wrap(u)*width));
+    const std::size_t y=std::min(height-1,static_cast<std::size_t>((1.f-wrap(v))*height));
+    return texture[y][x];
+}
 
 
 bool Renderer::closestHit(const Scene&s,const Ray&r,HitRecord&hit)const{
@@ -20,7 +33,8 @@ bool Renderer::closestHit(const Scene&s,const Ray&r,HitRecord&hit)const{
     return found;
 }
 
-bool Renderer::isInShadow(const Scene&s,const Vector3&p,const Vector3&n,const PointLight&l)const{
+bool Renderer::isInShadow(const Scene&s,const Vector3&p,const Vector3&n,const PointLight&l,
+                          const Object* source)const{
  // STUDENT TODO 4: raio de sombra.
     Vector3 d    = l.position()-p;
     float   dist = d.length();
@@ -28,7 +42,10 @@ bool Renderer::isInShadow(const Scene&s,const Vector3&p,const Vector3&n,const Po
     
     for (const auto&o:s.objects){
         HitRecord h;
-        if(o->intersect(sr,eps_,dist-eps_,h)) return true;
+        if(o->intersect(sr,eps_,dist-eps_,h)){
+            if(h.object==source) continue;
+            return true;
+        }
     }
     return false;
 }
@@ -36,15 +53,16 @@ bool Renderer::isInShadow(const Scene&s,const Vector3&p,const Vector3&n,const Po
 Color Renderer::shade(const Scene&s, const Ray& r, const HitRecord& h)const{
  // STUDENT TODO 5: modelo de Phong (ambiente + difusa + especular).
     const Material&m = *h.material;
+    const Color albedo=h.texture?sampleTexture(*h.texture,h.u,h.v):m.kd;
     Color out        = m.ka*s.ambientLight;
     Vector3 N        = h.normal.normalized();
     Vector3 V        = (-r.direction).normalized();
     
     for (const auto&l:s.lights){
-        if (isInShadow(s,h.point,N,l)) continue;
+        if (isInShadow(s,h.point,N,l,h.object)) continue;
         Vector3 L     = (l.position() - h.point).normalized();
         float   ndotl = std::max(0.f,N.dot(L));
-        Color   diff  = (m.kd*l.intensity())*ndotl;
+        Color   diff  = (albedo*l.intensity())*ndotl;
         Vector3 R     = (2.f*N.dot(L)*N - L).normalized();
         float   rv    = std::max(0.f,R.dot(V));
         Color   spec  = (m.ks*l.intensity())*std::pow(rv,m.shininess);

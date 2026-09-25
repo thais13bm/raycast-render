@@ -1,12 +1,17 @@
 #pragma once
 #include "Object.h"
+#include "Texture.h"
 
 class Plane: public Object{
     Vector3 point_;
     Vector3 normal_;
+    Vector3 textureU_;
+    Vector3 textureV_;
     Material material_;
+    TextureMatrix texture_;
 public:
     Plane(const Vector3&,const Vector3&,const Material&);
+    Plane(const Vector3&,const Vector3&,const Material&,const TextureMatrix&);
     Plane(const Vector3&,const Vector3&,const Vector3&);
     bool intersect(const Ray&,float,float,HitRecord&)const override;
 };

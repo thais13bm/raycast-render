@@ -3,7 +3,9 @@
 #include "Cylinder.h"
 #include "Plane.h"
 #include "Sphere.h"
+#include "Texture.h"
 #include <fstream>
+#include <filesystem>
 #include <stdexcept>
 
 static Vector3 v3(std::istream&i){
@@ -23,7 +25,14 @@ Scene SceneLoader::loadFromFile(const std::string&f){
     if(!in) throw std::runtime_error("Nao abriu: "+f);
     Scene s;
     std::string t;
-    while(in>>t){
+    std::string pending;
+    bool hasPending=false;
+    const std::filesystem::path sceneDirectory=std::filesystem::path(f).parent_path();
+    while(hasPending || in>>t){
+        if(hasPending){
+            t=pending;
+            hasPending=false;
+        }
         if(t[0] == '#'){
             std::string line;
             std::getline(in,line);
@@ -78,5 +87,21 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             auto ka=col(in),kd=col(in),ks=col(in);
             float n;
             in>>n;
-            s.objects.push_back(std::make_shared<Plane>(point,normal,Material(ka,kd,ks,n)));
+            std::string next;
+            TextureMatrix texture;
+            if(in>>next){
+                if(next=="texture"){
+                    std::string texturePath;
+                    in>>texturePath;
+                    const std::filesystem::path relativePath=sceneDirectory/texturePath;
+                    const std::filesystem::path projectPath=sceneDirectory.parent_path()/texturePath;
+                    const std::filesystem::path resolvedPath=
+                        std::filesystem::exists(relativePath)?relativePath:projectPath;
+                    texture=TextureLoader::load(resolvedPath.string());
+                }else{
+                    pending=next;
+                    hasPending=true;
+                }
+            }
+            s.objects.push_back(std::make_shared<Plane>(point,normal,Material(ka,kd,ks,n),texture));
         }else throw std::runtime_error("Token desconhecido: "+t);}return s;}

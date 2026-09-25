@@ -19,6 +19,7 @@ set(RAYTRACER_SOURCES
     src/Renderer.cpp
     src/Scene.cpp
     src/SceneLoader.cpp
+    src/Texture.cpp
     src/primitives/Cone.cpp
     src/primitives/Cylinder.cpp
     src/primitives/Plane.cpp
@@ -31,6 +32,17 @@ add_executable(raytracer ${RAYTRACER_SOURCES})
 target_include_directories(raytracer PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/header
 )
+
+file(DOWNLOAD
+    https://raw.githubusercontent.com/nothings/stb/master/stb_image.h
+    ${CMAKE_CURRENT_BINARY_DIR}/stb_image.h
+    STATUS STB_IMAGE_DOWNLOAD_STATUS
+)
+list(GET STB_IMAGE_DOWNLOAD_STATUS 0 STB_IMAGE_DOWNLOAD_CODE)
+if(NOT STB_IMAGE_DOWNLOAD_CODE EQUAL 0)
+    message(FATAL_ERROR "Nao foi possivel baixar stb_image.h: ${STB_IMAGE_DOWNLOAD_STATUS}")
+endif()
+target_include_directories(raytracer PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
 find_package(glfw3 CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
