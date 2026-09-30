@@ -92,8 +92,12 @@ void Renderer::render(const Scene&s,Framebuffer&fb)const{
             cm.x = -wj/2.f + delx/2.f + delx*x;
             dr = cm - s.camera.getEye();
             dr = dr.normalized();
-            //Ray       r = s.camera.generateRay(x,y,fb.width(),fb.height());
-            Ray r = Ray(s.camera.getEye(), dr);
+
+            // coordenadas de camera
+            Ray       r = s.camera.generateRay(x,y,fb.width(),fb.height());
+            
+            //se quiser camera fixa
+            //Ray r = Ray(s.camera.getEye(), dr);
             
             HitRecord h;
             fb.setPixel(x,y,closestHit(s,r,h)?shade(s,r,h):s.background);
