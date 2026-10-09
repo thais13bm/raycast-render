@@ -1,7 +1,16 @@
 #include "Sphere.h"
 #include <cmath>
+#include <sstream>
+#include <iomanip>
 
 Sphere::Sphere(const Vector3&c,float r,const Material&m):center_(c),radius_(r),material_(m){}
+
+std::string Sphere::debugDescription()const{
+    std::ostringstream out;
+    out<<std::fixed<<std::setprecision(4)<<"Esfera | centro=("<<center_.x<<", "<<center_.y<<", "<<center_.z
+       <<"), raio="<<radius_;
+    return out.str();
+}
 
 bool Sphere::intersect(const Ray&ray,float tMin,float tMax,HitRecord&hit)const{
  // STUDENT TODO 1: intersecao raio-esfera.

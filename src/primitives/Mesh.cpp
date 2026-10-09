@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <sstream>
 #include <stdexcept>
 #include <utility>
 
@@ -51,6 +52,12 @@ Mesh::Mesh(std::vector<MeshVertex> vertices,std::vector<MeshFace> faces):
 Mesh::Mesh(std::vector<MeshVertex> vertices,std::vector<MeshFace> faces,const Material& material):
     vertices_(std::move(vertices)),faces_(std::move(faces)),material_(material){
     edges_=buildEdges(faces_);
+}
+
+std::string Mesh::debugDescription()const{
+    std::ostringstream out;
+    out<<"Malha | vertices="<<vertices_.size()<<", arestas="<<edges_.size()<<", faces="<<faces_.size();
+    return out.str();
 }
 
 const MeshVertex& Mesh::vertexById(int id)const{

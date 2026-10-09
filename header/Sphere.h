@@ -1,5 +1,6 @@
 #pragma once
 #include "Object.h"
+#include <string>
 
 class Sphere: public Object{
     Vector3 center_;
@@ -8,4 +9,5 @@ class Sphere: public Object{
 public:
     Sphere(const Vector3&,float,const Material&);
     bool intersect(const Ray&,float,float,HitRecord&)const override;
+    std::string debugDescription()const override;
 };

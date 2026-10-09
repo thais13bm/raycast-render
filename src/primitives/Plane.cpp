@@ -1,5 +1,7 @@
 #include "Plane.h"
 #include <cmath>
+#include <iomanip>
+#include <sstream>
 #include <stdexcept>
 
 static Vector3 normalFromPoints(const Vector3& first,const Vector3& second,const Vector3& third){
@@ -21,6 +23,13 @@ Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material
 
 Plane::Plane(const Vector3& first,const Vector3& second,const Vector3& third):
     Plane(first,normalFromPoints(first,second,third),Material()){}
+
+std::string Plane::debugDescription()const{
+    std::ostringstream out;
+    out<<std::fixed<<std::setprecision(4)<<"Plano | ponto=("<<point_.x<<", "<<point_.y<<", "<<point_.z
+       <<"), normal=("<<normal_.x<<", "<<normal_.y<<", "<<normal_.z<<")";
+    return out.str();
+}
 
 bool Plane::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)const{
     constexpr float epsilon = 1e-8f;

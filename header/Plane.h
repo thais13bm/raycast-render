@@ -1,6 +1,7 @@
 #pragma once
 #include "Object.h"
 #include "Texture.h"
+#include <string>
 
 class Plane: public Object{
     Vector3 point_;
@@ -14,4 +15,5 @@ public:
     Plane(const Vector3&,const Vector3&,const Material&,const TextureMatrix&);
     Plane(const Vector3&,const Vector3&,const Vector3&);
     bool intersect(const Ray&,float,float,HitRecord&)const override;
+    std::string debugDescription()const override;
 };

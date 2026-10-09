@@ -3,195 +3,213 @@
 #include "Display.h"
 
 #include <GLFW/glfw3.h>
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_opengl2.h"
 
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 
+namespace{
+constexpr int toolbarHeight=28;
 
-void Display::show(const Framebuffer& framebuffer, const char* title)
+std::string vectorText(const Vector3& value){
+    std::ostringstream out;
+    out<<std::fixed<<std::setprecision(5)
+       <<"("<<value.x<<", "<<value.y<<", "<<value.z<<")";
+    return out.str();
+}
+
+void showHitDetails(const HitRecord& hit){
+    ImGui::Text("t = %.7g",hit.t);
+    ImGui::Text("P(t) = %s",vectorText(hit.point).c_str());
+    ImGui::Text("Normal = %s",vectorText(hit.normal).c_str());
+    ImGui::Text("P0 + t * D = %s",vectorText(hit.point).c_str());
+    ImGui::Text("Coordenadas de textura (u, v) = (%.6g, %.6g)",hit.u,hit.v);
+}
+}
+
+void Display::show(const Framebuffer& framebuffer,const Scene& scene,const Renderer& renderer,const char* title)
 {
-    // ---------------------------------------------------------
-    // Inicializa GLFW
-    // ---------------------------------------------------------
-
-    if (!glfwInit())
-    {
-        throw std::runtime_error(
-            "Could not initialize GLFW."
-        );
+    if(!glfwInit()){
+        throw std::runtime_error("Could not initialize GLFW.");
     }
 
-
-    // ---------------------------------------------------------
-    // IMPORTANTE PARA macOS
-    //
-    // Não solicitar OpenGL Core Profile.
-    //
-    // Deixamos GLFW criar um contexto OpenGL legado,
-    // necessário para glDrawPixels().
-    // ---------------------------------------------------------
-
-    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-
-
-    // ---------------------------------------------------------
-    // Cria janela
-    // ---------------------------------------------------------
-
-    GLFWwindow* window = glfwCreateWindow(framebuffer.width(),
-                                          framebuffer.height(),
-                                          title,
-                                          nullptr,
-                                          nullptr);
-
-    if (window == nullptr)
-    {
+    glfwWindowHint(GLFW_RESIZABLE,GLFW_FALSE);
+    GLFWwindow* window=glfwCreateWindow(framebuffer.width(),framebuffer.height()+toolbarHeight,title,nullptr,nullptr);
+    if(window==nullptr){
         glfwTerminate();
-
-        throw std::runtime_error(
-            "Could not create GLFW window."
-        );
+        throw std::runtime_error("Could not create GLFW window.");
     }
-
-
-    // ---------------------------------------------------------
-    // Torna o contexto OpenGL atual
-    // ---------------------------------------------------------
 
     glfwMakeContextCurrent(window);
-
-
-    // Sincroniza atualização com monitor
     glfwSwapInterval(1);
-
-
-    // ---------------------------------------------------------
-    // Configuração OpenGL extremamente simples
-    // ---------------------------------------------------------
-
-    glViewport( 0, 0, framebuffer.width(), framebuffer.height());
-
-    // Não usamos iluminação OpenGL.
-    // Não usamos depth buffer.
-    // Não usamos shaders.
-    // Não usamos texturas.
-
+    int windowFramebufferWidth;
+    int windowFramebufferHeight;
+    glfwGetFramebufferSize(window,&windowFramebufferWidth,&windowFramebufferHeight);
+    glViewport(0,0,windowFramebufferWidth,windowFramebufferHeight);
     glDisable(GL_DEPTH_TEST);
-
     glDisable(GL_LIGHTING);
-
-
-    // Fundo preto
-    glClearColor(
-        0.0f,
-        0.0f,
-        0.0f,
-        1.0f
-    );
-
-
-    // ---------------------------------------------------------
-    // Configuração da projeção
-    //
-    // Coordenadas da janela:
-    //
-    // (0,0) ---------------- width
-    //   |
-    //   |
-    //   |
-    // height
-    //
-    // Assim usamos as mesmas coordenadas do framebuffer.
-    // ---------------------------------------------------------
-
+    glClearColor(0.f,0.f,0.f,1.f);
     glMatrixMode(GL_PROJECTION);
-
     glLoadIdentity();
-
-    glOrtho(0.0, framebuffer.width(), framebuffer.height(), 0.0, -1.0, 1.0);
-
-
+    glOrtho(0.0,windowFramebufferWidth,windowFramebufferHeight,0.0,-1.0,1.0);
     glMatrixMode(GL_MODELVIEW);
-
     glLoadIdentity();
+    glPixelStorei(GL_UNPACK_ALIGNMENT,1);
 
-
-    // ---------------------------------------------------------
-    // Alinhamento dos pixels
-    // ---------------------------------------------------------
-
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-
-    // ---------------------------------------------------------
-    // Loop de exibição
-    // ---------------------------------------------------------
-
-    while (!glfwWindowShouldClose(window))
-    {
-        int windowFramebufferWidth;
-        int windowFramebufferHeight;
-
-        glfwGetFramebufferSize(
-            window,
-            &windowFramebufferWidth,
-            &windowFramebufferHeight
-        );
-
-        glViewport(
-            0,
-            0,
-            windowFramebufferWidth,
-            windowFramebufferHeight
-        );
-
-        glClear(GL_COLOR_BUFFER_BIT);
-
-        // Razão entre framebuffer Retina e imagem do ray tracer
-        float scaleX =
-            static_cast<float>(windowFramebufferWidth)
-            / static_cast<float>(framebuffer.width());
-
-        float scaleY =
-            static_cast<float>(windowFramebufferHeight)
-            / static_cast<float>(framebuffer.height());
-
-        // Posição inicial no canto superior esquerdo
-        glRasterPos2i(0, 0);
-
-        // Amplia a imagem e inverte verticalmente
-        glPixelZoom(
-            scaleX,
-            -scaleY
-        );
-
-        glDrawPixels(
-            framebuffer.width(),
-            framebuffer.height(),
-            GL_RGB,
-            GL_UNSIGNED_BYTE,
-            framebuffer.data()
-        );
-
-        glPixelZoom(1.0f, 1.0f);
-
-        glfwSwapBuffers(window);
-        glfwPollEvents();
-
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-        {
-            glfwSetWindowShouldClose(
-                window,
-                GLFW_TRUE
-            );
-        }
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGui::StyleColorsDark();
+    if(!ImGui_ImplGlfw_InitForOpenGL(window,true)){
+        ImGui::DestroyContext();
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        throw std::runtime_error("Could not initialize ImGui GLFW backend.");
+    }
+    if(!ImGui_ImplOpenGL2_Init()){
+        ImGui_ImplGlfw_Shutdown();
+        ImGui::DestroyContext();
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        throw std::runtime_error("Could not initialize ImGui OpenGL2 backend.");
     }
 
-    // ---------------------------------------------------------
-    // Finalização
-    // ---------------------------------------------------------
+    float origin[3]={0.f,0.f,0.f};
+    float lookAt[3]={0.f,0.f,-1.f};
+    bool hasTrace=false;
+    bool openCalculator=false;
+    std::string inputError;
+    Renderer::IntersectionTrace trace;
 
+    while(!glfwWindowShouldClose(window)){
+        glfwGetFramebufferSize(window,&windowFramebufferWidth,&windowFramebufferHeight);
+        glViewport(0,0,windowFramebufferWidth,windowFramebufferHeight);
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        const float scaleX=static_cast<float>(windowFramebufferWidth)/framebuffer.width();
+        const float scaleY=static_cast<float>(windowFramebufferHeight)/framebuffer.height();
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        glOrtho(0.0,windowFramebufferWidth,windowFramebufferHeight,0.0,-1.0,1.0);
+        glMatrixMode(GL_MODELVIEW);
+        glLoadIdentity();
+        glRasterPos2i(0,static_cast<int>(toolbarHeight*scaleY));
+        glPixelZoom(scaleX,-scaleY);
+        glDrawPixels(framebuffer.width(),framebuffer.height(),GL_RGB,GL_UNSIGNED_BYTE,framebuffer.data());
+        glPixelZoom(1.f,1.f);
+
+        ImGui_ImplOpenGL2_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+
+        if(ImGui::BeginMainMenuBar()){
+            if(ImGui::Button("CHECAR")){
+                openCalculator=true;
+            }
+            ImGui::EndMainMenuBar();
+        }
+        if(openCalculator){
+            ImGui::OpenPopup("Calculadora de interseccao");
+            openCalculator=false;
+        }
+
+        const ImGuiIO& io=ImGui::GetIO();
+        ImGui::SetNextWindowSize(
+            ImVec2(std::max(320.f,io.DisplaySize.x-24.f),std::max(280.f,io.DisplaySize.y-24.f)),
+            ImGuiCond_Appearing);
+        if(ImGui::BeginPopupModal("Calculadora de interseccao",nullptr,ImGuiWindowFlags_NoSavedSettings)){
+            ImGui::TextWrapped("Informe a origem P0 e o ponto LookAt. O raio e construido como "
+                               "R(t) = P0 + t * D, com D = normalize(LookAt - P0).");
+            ImGui::Separator();
+            ImGui::InputFloat3("P0",origin,"%.5f");
+            ImGui::InputFloat3("LookAt",lookAt,"%.5f");
+            if(ImGui::Button("Calcular interseccao")){
+                const Vector3 p0(origin[0],origin[1],origin[2]);
+                const Vector3 target(lookAt[0],lookAt[1],lookAt[2]);
+                const Vector3 direction=target-p0;
+                if(direction.length()<=1e-8f){
+                    inputError="P0 e LookAt devem ser pontos diferentes.";
+                    hasTrace=false;
+                }else{
+                    inputError.clear();
+                    trace=renderer.traceClosestHit(scene,Ray(p0,direction));
+                    hasTrace=true;
+                }
+            }
+            if(!inputError.empty()){
+                ImGui::TextColored(ImVec4(1.f,0.35f,0.3f,1.f),"%s",inputError.c_str());
+            }
+
+            if(hasTrace){
+                ImGui::Separator();
+                ImGui::Text("Raio calculado");
+                ImGui::Text("P0 = %s",vectorText(trace.ray.origin).c_str());
+                ImGui::Text("D = normalize(LookAt - P0) = %s",vectorText(trace.ray.direction).c_str());
+                ImGui::Text("Comprimento de D = %.6f",trace.ray.direction.length());
+                ImGui::Text("Intervalo inicial de busca: tMin = %.7g, tMax = +infinito",1e-4f);
+                ImGui::Separator();
+
+                if(trace.found){
+                    ImGui::Text("INTERSECCAO MAIS PROXIMA: %s",
+                                trace.closestHit.object->debugDescription().c_str());
+                    showHitDetails(trace.closestHit);
+                }else{
+                    ImGui::Text("Nenhum objeto foi intersectado pelo raio.");
+                }
+
+                ImGui::Separator();
+                ImGui::Text("Passo a passo do closestHit (%zu objetos)",trace.steps.size());
+                if(ImGui::BeginChild("intersection steps",ImVec2(0.f,io.DisplaySize.y*0.32f),true)){
+                    for(const auto& step:trace.steps){
+                        ImGui::PushID(static_cast<int>(step.objectIndex));
+                        const std::string titleText=std::string("Objeto ")+
+                            std::to_string(step.objectIndex+1)+": "+step.objectDescription+
+                            (step.becomesClosest?"  [mais proximo ate aqui]":"");
+                        if(ImGui::TreeNode(titleText.c_str())){
+                            ImGui::Text("Teste: intersect(R, tMin, tMax)");
+                            ImGui::Text("tMin = %.7g, tMax = %.7g",step.tMin,step.tMax);
+                            ImGui::Text("Resultado: %s",step.intersects?"intersectou dentro do intervalo":"sem interseccao valida");
+                            if(step.intersects){
+                                showHitDetails(step.hit);
+                            }
+                            if(std::isfinite(step.closestAfter)){
+                                ImGui::Text("Menor t acumulado apos este teste = %.7g",step.closestAfter);
+                            }else{
+                                ImGui::Text("Menor t acumulado apos este teste = +infinito");
+                            }
+                            ImGui::TreePop();
+                        }
+                        ImGui::PopID();
+                    }
+                }
+                ImGui::EndChild();
+            }
+
+            ImGui::Separator();
+            if(ImGui::Button("Fechar")){
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
+        ImGui::Render();
+        ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());
+
+        if(glfwGetKey(window,GLFW_KEY_ESCAPE)==GLFW_PRESS&&!io.WantCaptureKeyboard){
+            glfwSetWindowShouldClose(window,GLFW_TRUE);
+        }
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+    }
+
+    ImGui_ImplOpenGL2_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
     glfwDestroyWindow(window);
-
     glfwTerminate();
 }

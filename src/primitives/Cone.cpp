@@ -1,6 +1,8 @@
 #include "Cone.h"
 #include "Plane.h"
 #include <cmath>
+#include <iomanip>
+#include <sstream>
 #include <stdexcept>
 
 namespace{
@@ -23,6 +25,13 @@ Cone::Cone(const Vector3& baseCenter,const Vector3& direction,float radius,float
     baseCenter_(baseCenter),axis_(direction.normalized()),radius_(radius),height_(height),material_(material){
     if(direction.length()<epsilon)throw std::invalid_argument("A direcao do cone nao pode ser nula");
     if(radius<=0||height<=0)throw std::invalid_argument("O raio e a altura do cone devem ser positivos");
+}
+
+std::string Cone::debugDescription()const{
+    std::ostringstream out;
+    out<<std::fixed<<std::setprecision(4)<<"Cone | base=("<<baseCenter_.x<<", "<<baseCenter_.y<<", "<<baseCenter_.z
+       <<"), eixo=("<<axis_.x<<", "<<axis_.y<<", "<<axis_.z<<"), raio="<<radius_<<", altura="<<height_;
+    return out.str();
 }
 
 bool Cone::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)const{

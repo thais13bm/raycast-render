@@ -150,7 +150,7 @@ int main(int argc, char* argv[])
         // OpenGL apenas mostra os pixels.
         // -----------------------------------------------------
 
-        Display::show( framebuffer, "CPU Ray Tracer");
+        Display::show(framebuffer,scene,renderer,"CPU Ray Tracer");
     }
 
     catch (

@@ -33,6 +33,31 @@ bool Renderer::closestHit(const Scene&s,const Ray&r,HitRecord&hit)const{
     return found;
 }
 
+Renderer::IntersectionTrace Renderer::traceClosestHit(const Scene&s,const Ray&r)const{
+    IntersectionTrace trace;
+    trace.ray=r;
+    float closest=std::numeric_limits<float>::infinity();
+
+    for(std::size_t index=0;index<s.objects.size();++index){
+        const auto& object=s.objects[index];
+        IntersectionStep step;
+        step.objectIndex=index;
+        step.objectDescription=object->debugDescription();
+        step.tMin=eps_;
+        step.tMax=closest;
+        step.intersects=object->intersect(r,eps_,closest,step.hit);
+        if(step.intersects){
+            closest=step.hit.t;
+            trace.found=true;
+            trace.closestHit=step.hit;
+            step.becomesClosest=true;
+        }
+        step.closestAfter=closest;
+        trace.steps.push_back(std::move(step));
+    }
+    return trace;
+}
+
 bool Renderer::isInShadow(const Scene&s,const Vector3&p,const Vector3&n,const PointLight&l,
                           const Object* source)const{
  // STUDENT TODO 4: raio de sombra.

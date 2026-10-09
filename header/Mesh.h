@@ -2,6 +2,7 @@
 
 #include "Object.h"
 #include <array>
+#include <string>
 #include <vector>
 
 struct MeshVertex{
@@ -34,4 +35,5 @@ public:
     Mesh(std::vector<MeshVertex>,std::vector<MeshFace>);
     Mesh(std::vector<MeshVertex>,std::vector<MeshFace>,const Material&);
     bool intersect(const Ray&,float,float,HitRecord&)const override;
+    std::string debugDescription()const override;
 };
