@@ -15,7 +15,9 @@
 #include <stdexcept>
 
 namespace{
-constexpr int toolbarHeight=28;
+constexpr float displayScale=1.5f;
+constexpr float toolbarHeight=40.f;
+constexpr float interfaceScale=1.4f;
 
 std::string vectorText(const Vector3& value){
     std::ostringstream out;
@@ -40,7 +42,9 @@ void Display::show(const Framebuffer& framebuffer,const Scene& scene,const Rende
     }
 
     glfwWindowHint(GLFW_RESIZABLE,GLFW_FALSE);
-    GLFWwindow* window=glfwCreateWindow(framebuffer.width(),framebuffer.height()+toolbarHeight,title,nullptr,nullptr);
+    const int windowWidth=static_cast<int>(framebuffer.width()*displayScale);
+    const int windowHeight=static_cast<int>(framebuffer.height()*displayScale+toolbarHeight);
+    GLFWwindow* window=glfwCreateWindow(windowWidth,windowHeight,title,nullptr,nullptr);
     if(window==nullptr){
         glfwTerminate();
         throw std::runtime_error("Could not create GLFW window.");
@@ -50,7 +54,10 @@ void Display::show(const Framebuffer& framebuffer,const Scene& scene,const Rende
     glfwSwapInterval(1);
     int windowFramebufferWidth;
     int windowFramebufferHeight;
+    int logicalWindowWidth;
+    int logicalWindowHeight;
     glfwGetFramebufferSize(window,&windowFramebufferWidth,&windowFramebufferHeight);
+    glfwGetWindowSize(window,&logicalWindowWidth,&logicalWindowHeight);
     glViewport(0,0,windowFramebufferWidth,windowFramebufferHeight);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_LIGHTING);
@@ -65,6 +72,8 @@ void Display::show(const Framebuffer& framebuffer,const Scene& scene,const Rende
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGui::StyleColorsDark();
+    ImGui::GetIO().FontGlobalScale=interfaceScale;
+    ImGui::GetStyle().ScaleAllSizes(interfaceScale);
     if(!ImGui_ImplGlfw_InitForOpenGL(window,true)){
         ImGui::DestroyContext();
         glfwDestroyWindow(window);
@@ -88,17 +97,20 @@ void Display::show(const Framebuffer& framebuffer,const Scene& scene,const Rende
 
     while(!glfwWindowShouldClose(window)){
         glfwGetFramebufferSize(window,&windowFramebufferWidth,&windowFramebufferHeight);
+        glfwGetWindowSize(window,&logicalWindowWidth,&logicalWindowHeight);
         glViewport(0,0,windowFramebufferWidth,windowFramebufferHeight);
         glClear(GL_COLOR_BUFFER_BIT);
 
+        const float framebufferScaleY=static_cast<float>(windowFramebufferHeight)/logicalWindowHeight;
         const float scaleX=static_cast<float>(windowFramebufferWidth)/framebuffer.width();
-        const float scaleY=static_cast<float>(windowFramebufferHeight)/framebuffer.height();
+        const float imageHeight=windowFramebufferHeight-toolbarHeight*framebufferScaleY;
+        const float scaleY=imageHeight/framebuffer.height();
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
         glOrtho(0.0,windowFramebufferWidth,windowFramebufferHeight,0.0,-1.0,1.0);
         glMatrixMode(GL_MODELVIEW);
         glLoadIdentity();
-        glRasterPos2i(0,static_cast<int>(toolbarHeight*scaleY));
+        glRasterPos2i(0,static_cast<int>(toolbarHeight*framebufferScaleY));
         glPixelZoom(scaleX,-scaleY);
         glDrawPixels(framebuffer.width(),framebuffer.height(),GL_RGB,GL_UNSIGNED_BYTE,framebuffer.data());
         glPixelZoom(1.f,1.f);
