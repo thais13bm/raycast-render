@@ -136,8 +136,8 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
     const int windowWidth=static_cast<int>(framebuffer.width()*displayScale);
     const int windowHeight=static_cast<int>(framebuffer.height()*displayScale+toolbarHeight);
     Framebuffer previewFramebuffer(
-        std::max(1,framebuffer.width()/3),
-        std::max(1,framebuffer.height()/3));
+        std::max(1.0f, framebuffer.width()/3.0f),
+        std::max(1.0f, framebuffer.height()/3.0f));
     GLFWwindow* window=glfwCreateWindow(windowWidth,windowHeight,title,nullptr,nullptr);
     if(window==nullptr){
         glfwTerminate();
@@ -223,7 +223,7 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
             const double deltaY=cursorY-previousCursorY;
             if(deltaX!=0.0||deltaY!=0.0){
                 constexpr float radiansPerPixel=0.005f;
-                scene.camera.orbit(static_cast<float>(-deltaX*radiansPerPixel),
+                scene.camera.orbit(static_cast<float>(deltaX*radiansPerPixel),
                                    static_cast<float>(deltaY*radiansPerPixel));
                 renderer.render(scene,previewFramebuffer);
                 previewActive=true;
