@@ -1,4 +1,5 @@
 #include "Camera.h"
+#include <algorithm>
 #include <cmath>
 
 Camera::Camera():eye_(0,0,0),lookAt_(0,0,-5),up_(0,1,0),fov_(45){updateBasis();}
@@ -13,6 +14,26 @@ void Camera::updateBasis(){
 
 Vector3 Camera::getEye()const{
     return eye_;
+}
+
+Vector3 Camera::getLookAt()const{
+    return lookAt_;
+}
+
+void Camera::orbit(float yawDelta,float pitchDelta){
+    constexpr float PI=3.14159265358979323846f;
+    const Vector3 offset=eye_-lookAt_;
+    const float radius=offset.length();
+    if(radius<=1e-8f)return;
+
+    float yaw=std::atan2(offset.z,offset.x)+yawDelta;
+    float pitch=std::asin(std::clamp(offset.y/radius,-1.f,1.f))+pitchDelta;
+    pitch=std::clamp(pitch,-PI*.5f+1e-4f,PI*.5f-1e-4f);
+    const float horizontalRadius=radius*std::cos(pitch);
+    eye_=lookAt_+Vector3(horizontalRadius*std::cos(yaw),
+                         radius*std::sin(pitch),
+                         horizontalRadius*std::sin(yaw));
+    updateBasis();
 }
 
 Ray Camera::generateRay(int px,int py,int width,int height)const{

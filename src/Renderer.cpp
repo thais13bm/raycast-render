@@ -146,9 +146,6 @@ void Renderer::render(const Scene&s,Framebuffer&fb)const{
     Vector3 dr;
     
     cm.z = s.janela.getJanela().z; //-3.f;
-    std::cout << " H " << fb.height() << std::endl;
-    std::cout << " W " << fb.width() << std::endl;
-    
     for (int y=0; y<fb.height();++y)
     {
         cm.y = hj/2 - dely/2.f - dely*y;

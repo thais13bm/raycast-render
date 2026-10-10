@@ -7,8 +7,8 @@ class Display
 {
 public:
     static void show(
-        const Framebuffer& framebuffer,
-        const Scene& scene,
+        Framebuffer& framebuffer,
+        Scene& scene,
         const Renderer& renderer,
         const char* title);
 };

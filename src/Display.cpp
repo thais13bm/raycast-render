@@ -126,7 +126,7 @@ void showPhongDetails(const Renderer::PhongTrace& trace){
 }
 }
 
-void Display::show(const Framebuffer& framebuffer,const Scene& scene,const Renderer& renderer,const char* title)
+void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& renderer,const char* title)
 {
     if(!glfwInit()){
         throw std::runtime_error("Could not initialize GLFW.");
@@ -135,6 +135,9 @@ void Display::show(const Framebuffer& framebuffer,const Scene& scene,const Rende
     glfwWindowHint(GLFW_RESIZABLE,GLFW_FALSE);
     const int windowWidth=static_cast<int>(framebuffer.width()*displayScale);
     const int windowHeight=static_cast<int>(framebuffer.height()*displayScale+toolbarHeight);
+    Framebuffer previewFramebuffer(
+        std::max(1,framebuffer.width()/3),
+        std::max(1,framebuffer.height()/3));
     GLFWwindow* window=glfwCreateWindow(windowWidth,windowHeight,title,nullptr,nullptr);
     if(window==nullptr){
         glfwTerminate();
@@ -183,19 +186,63 @@ void Display::show(const Framebuffer& framebuffer,const Scene& scene,const Rende
     float lookAt[3]={0.f,0.f,-1.f};
     bool hasTrace=false;
     bool openCalculator=false;
+    bool draggingCamera=false;
+    bool previewActive=false;
+    double previousCursorX=0.0;
+    double previousCursorY=0.0;
     std::string inputError;
     Renderer::IntersectionTrace trace;
 
     while(!glfwWindowShouldClose(window)){
         glfwGetFramebufferSize(window,&windowFramebufferWidth,&windowFramebufferHeight);
         glfwGetWindowSize(window,&logicalWindowWidth,&logicalWindowHeight);
+        ImGui_ImplOpenGL2_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+
+        double cursorX=0.0;
+        double cursorY=0.0;
+        glfwGetCursorPos(window,&cursorX,&cursorY);
+        const bool rightButtonDown=glfwGetMouseButton(window,GLFW_MOUSE_BUTTON_RIGHT)==GLFW_PRESS;
+        const bool cursorOverImage=cursorY>=toolbarHeight&&cursorY<logicalWindowHeight;
+        const bool mouseCaptured=ImGui::GetIO().WantCaptureMouse;
+        if(!rightButtonDown){
+            if(draggingCamera&&previewActive){
+                renderer.render(scene,framebuffer);
+                previewActive=false;
+            }
+            draggingCamera=false;
+        }else if(!draggingCamera){
+            if(cursorOverImage&&!mouseCaptured){
+                draggingCamera=true;
+                previousCursorX=cursorX;
+                previousCursorY=cursorY;
+            }
+        }else if(cursorOverImage&&!mouseCaptured){
+            const double deltaX=cursorX-previousCursorX;
+            const double deltaY=cursorY-previousCursorY;
+            if(deltaX!=0.0||deltaY!=0.0){
+                constexpr float radiansPerPixel=0.005f;
+                scene.camera.orbit(static_cast<float>(-deltaX*radiansPerPixel),
+                                   static_cast<float>(deltaY*radiansPerPixel));
+                renderer.render(scene,previewFramebuffer);
+                previewActive=true;
+            }
+            previousCursorX=cursorX;
+            previousCursorY=cursorY;
+        }else{
+            previousCursorX=cursorX;
+            previousCursorY=cursorY;
+        }
+
+        Framebuffer& displayedFramebuffer=previewActive?previewFramebuffer:framebuffer;
         glViewport(0,0,windowFramebufferWidth,windowFramebufferHeight);
         glClear(GL_COLOR_BUFFER_BIT);
 
         const float framebufferScaleY=static_cast<float>(windowFramebufferHeight)/logicalWindowHeight;
-        const float scaleX=static_cast<float>(windowFramebufferWidth)/framebuffer.width();
+        const float scaleX=static_cast<float>(windowFramebufferWidth)/displayedFramebuffer.width();
         const float imageHeight=windowFramebufferHeight-toolbarHeight*framebufferScaleY;
-        const float scaleY=imageHeight/framebuffer.height();
+        const float scaleY=imageHeight/displayedFramebuffer.height();
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
         glOrtho(0.0,windowFramebufferWidth,windowFramebufferHeight,0.0,-1.0,1.0);
@@ -203,14 +250,14 @@ void Display::show(const Framebuffer& framebuffer,const Scene& scene,const Rende
         glLoadIdentity();
         glRasterPos2i(0,static_cast<int>(toolbarHeight*framebufferScaleY));
         glPixelZoom(scaleX,-scaleY);
-        glDrawPixels(framebuffer.width(),framebuffer.height(),GL_RGB,GL_UNSIGNED_BYTE,framebuffer.data());
+        glDrawPixels(displayedFramebuffer.width(),displayedFramebuffer.height(),GL_RGB,GL_UNSIGNED_BYTE,
+                     displayedFramebuffer.data());
         glPixelZoom(1.f,1.f);
 
-        ImGui_ImplOpenGL2_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
-
         if(ImGui::BeginMainMenuBar()){
+            const Vector3 cameraEye=scene.camera.getEye();
+            ImGui::Text("Camera: %s | Arraste com botao direito para orbitar%s",
+                        vectorText(cameraEye).c_str(),previewActive?" | preview 1/2":"");
             if(ImGui::Button("CHECAR")){
                 openCalculator=true;
             }
