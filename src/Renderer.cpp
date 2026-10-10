@@ -58,42 +58,81 @@ Renderer::IntersectionTrace Renderer::traceClosestHit(const Scene&s,const Ray&r)
     return trace;
 }
 
-bool Renderer::isInShadow(const Scene&s,const Vector3&p,const Vector3&n,const PointLight&l,
-                          const Object* source)const{
- // STUDENT TODO 4: raio de sombra.
-    Vector3 d    = l.position()-p;
-    float   dist = d.length();
-    Ray     sr(p+n*eps_,d/dist);
-    
-    for (const auto&o:s.objects){
-        HitRecord h;
-        if(o->intersect(sr,eps_,dist-eps_,h)){
-            if(h.object==source) continue;
-            return true;
-        }
-    }
-    return false;
+Color Renderer::shade(const Scene&s, const Ray& r, const HitRecord& h)const{
+    return evaluatePhong(s,r,h,nullptr);
 }
 
-Color Renderer::shade(const Scene&s, const Ray& r, const HitRecord& h)const{
- // STUDENT TODO 5: modelo de Phong (ambiente + difusa + especular).
+Color Renderer::evaluatePhong(const Scene&s,const Ray&r,const HitRecord&h,PhongTrace* trace)const{
     const Material&m = *h.material;
     const Color albedo=h.texture?sampleTexture(*h.texture,h.u,h.v):m.kd;
-    Color out        = m.ka*s.ambientLight;
-    Vector3 N        = h.normal.normalized();
-    Vector3 V        = (-r.direction).normalized();
-    
+    const Vector3 N=h.normal.normalized();
+    const Vector3 V=(-r.direction).normalized();
+    Color out=m.ka*s.ambientLight;
+
+    if(trace){
+        trace->ka=m.ka;
+        trace->kd=m.kd;
+        trace->ks=m.ks;
+        trace->ambientLight=s.ambientLight;
+        trace->albedo=albedo;
+        trace->hasTexture=h.texture!=nullptr;
+        trace->shininess=m.shininess;
+        trace->epsilon=eps_;
+        trace->normal=N;
+        trace->view=V;
+        trace->ambient=out;
+    }
+
     for (const auto&l:s.lights){
-        if (isInShadow(s,h.point,N,l,h.object)) continue;
-        Vector3 L     = (l.position() - h.point).normalized();
-        float   ndotl = std::max(0.f,N.dot(L));
-        Color   diff  = (albedo*l.intensity())*ndotl;
-        Vector3 R     = (2.f*N.dot(L)*N - L).normalized();
-        float   rv    = std::max(0.f,R.dot(V));
-        Color   spec  = (m.ks*l.intensity())*std::pow(rv,m.shininess);
-        out          += diff + spec;
+        LightTrace lightTrace;
+        lightTrace.position=l.position();
+        lightTrace.intensity=l.intensity();
+        lightTrace.toLight=l.position()-h.point;
+        lightTrace.distance=lightTrace.toLight.length();
+        lightTrace.direction=lightTrace.toLight.normalized();
+        lightTrace.shadowRay=Ray(h.point+N*eps_,lightTrace.direction);
+
+        for(std::size_t index=0;index<s.objects.size();++index){
+            const auto& object=s.objects[index];
+            ShadowStep step;
+            step.objectIndex=index;
+            if(trace)step.objectDescription=object->debugDescription();
+            step.tMin=eps_;
+            step.tMax=lightTrace.distance-eps_;
+            step.intersects=object->intersect(lightTrace.shadowRay,step.tMin,step.tMax,step.hit);
+            if(step.intersects){
+                step.ignoredSource=step.hit.object==h.object;
+                if(!step.ignoredSource)lightTrace.inShadow=true;
+            }
+            if(trace)lightTrace.shadowSteps.push_back(std::move(step));
+            if(lightTrace.inShadow)break;
+        }
+
+        if(!lightTrace.inShadow){
+            lightTrace.normalDotLight=N.dot(lightTrace.direction);
+            lightTrace.diffuseFactor=std::max(0.f,lightTrace.normalDotLight);
+            lightTrace.diffuse=(albedo*l.intensity())*lightTrace.diffuseFactor;
+            lightTrace.reflection=(2.f*N.dot(lightTrace.direction)*N-lightTrace.direction).normalized();
+            lightTrace.reflectionDotView=std::max(0.f,lightTrace.reflection.dot(V));
+            lightTrace.specularFactor=std::pow(lightTrace.reflectionDotView,m.shininess);
+            lightTrace.specular=(m.ks*l.intensity())*lightTrace.specularFactor;
+            lightTrace.contribution=lightTrace.diffuse+lightTrace.specular;
+            out+=lightTrace.contribution;
+        }
+        if(trace)trace->lights.push_back(std::move(lightTrace));
+    }
+
+    if(trace){
+        trace->accumulated=out;
+        trace->result=out.clamped();
     }
     return out.clamped();
+}
+
+Renderer::PhongTrace Renderer::tracePhong(const Scene&s,const Ray&r,const HitRecord&h)const{
+    PhongTrace trace;
+    evaluatePhong(s,r,h,&trace);
+    return trace;
 }
 void Renderer::render(const Scene&s,Framebuffer&fb)const{
  // STUDENT TODO 6: loop sobre pixels.

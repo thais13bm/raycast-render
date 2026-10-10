@@ -26,12 +26,97 @@ std::string vectorText(const Vector3& value){
     return out.str();
 }
 
+std::string colorText(const Color& value){
+    std::ostringstream out;
+    out<<std::fixed<<std::setprecision(5)
+       <<"("<<value.r<<", "<<value.g<<", "<<value.b<<")";
+    return out.str();
+}
+
 void showHitDetails(const HitRecord& hit){
     ImGui::Text("t = %.7g",hit.t);
     ImGui::Text("P(t) = %s",vectorText(hit.point).c_str());
     ImGui::Text("Normal = %s",vectorText(hit.normal).c_str());
     ImGui::Text("P0 + t * D = %s",vectorText(hit.point).c_str());
     ImGui::Text("Coordenadas de textura (u, v) = (%.6g, %.6g)",hit.u,hit.v);
+}
+
+void showPhongDetails(const Renderer::PhongTrace& trace){
+    ImGui::Text("Material: Ka = %s, Kd = %s, Ks = %s, shininess = %.5g",
+                colorText(trace.ka).c_str(),colorText(trace.kd).c_str(),
+                colorText(trace.ks).c_str(),trace.shininess);
+    ImGui::Text("Albedo usado = %s (%s)",colorText(trace.albedo).c_str(),
+                trace.hasTexture?"textura":"Kd");
+    ImGui::Text("Luz ambiente = %s",colorText(trace.ambientLight).c_str());
+    ImGui::Text("N = %s, V = %s",vectorText(trace.normal).c_str(),vectorText(trace.view).c_str());
+    ImGui::Text("Ambiente: Ka * ambiente = %s",colorText(trace.ambient).c_str());
+    ImGui::Text("Epsilon do raio de sombra = %.7g",trace.epsilon);
+
+    if(ImGui::TreeNode("Iluminacao direta e teste de sombra")){
+        for(std::size_t index=0;index<trace.lights.size();++index){
+            const auto& light=trace.lights[index];
+            ImGui::PushID(static_cast<int>(index));
+            const std::string label="Luz "+std::to_string(index+1)+
+                (light.inShadow?" [em sombra]":" [visivel]");
+            if(ImGui::TreeNode(label.c_str())){
+                ImGui::Text("Posicao da luz = %s; intensidade = %s",
+                            vectorText(light.position).c_str(),colorText(light.intensity).c_str());
+                ImGui::Text("Luz - P = %s; distancia = %.7g",
+                            vectorText(light.toLight).c_str(),light.distance);
+                ImGui::Text("Raio de sombra: origem = %s; direcao L = %s",
+                            vectorText(light.shadowRay.origin).c_str(),vectorText(light.shadowRay.direction).c_str());
+                ImGui::Text("Intervalo de teste: tMin = epsilon = %.7g; tMax = distancia - epsilon = %.7g",
+                            trace.epsilon,light.distance-trace.epsilon);
+
+                if(ImGui::TreeNode("Interseccoes do raio de sombra")){
+                    for(const auto& step:light.shadowSteps){
+                        ImGui::PushID(static_cast<int>(step.objectIndex));
+                        const std::string objectLabel="Objeto "+std::to_string(step.objectIndex+1)+
+                            ": "+step.objectDescription;
+                        if(ImGui::TreeNode(objectLabel.c_str())){
+                            ImGui::Text("tMin = %.7g, tMax = %.7g",step.tMin,step.tMax);
+                            if(!step.intersects){
+                                ImGui::Text("Sem interseccao valida no segmento ate a luz.");
+                            }else if(step.ignoredSource){
+                                ImGui::Text("Atingiu a propria superficie de origem; ignorada.");
+                                showHitDetails(step.hit);
+                            }else{
+                                ImGui::Text("Bloqueador da luz.");
+                                showHitDetails(step.hit);
+                            }
+                            ImGui::TreePop();
+                        }
+                        ImGui::PopID();
+                    }
+                    ImGui::TreePop();
+                }
+                ImGui::Text("Resultado do teste de sombra: %s",
+                            light.inShadow?"bloqueado":"sem bloqueio");
+                if(light.inShadow){
+                    ImGui::Text("Contribuicao direta: difusa = (0, 0, 0), especular = (0, 0, 0)");
+                }else{
+                    ImGui::Separator();
+                    ImGui::Text("Difusa: N dot L = %.7g; max(0, N dot L) = %.7g",
+                                light.normalDotLight,light.diffuseFactor);
+                    ImGui::Text("Kd/albedo * intensidade * fator difuso = %s",
+                                colorText(light.diffuse).c_str());
+                    ImGui::Text("R = normalize(2 * (N dot L) * N - L) = %s",
+                                vectorText(light.reflection).c_str());
+                    ImGui::Text("max(0, R dot V) = %.7g; fator especular = pow(valor, shininess) = %.7g",
+                                light.reflectionDotView,light.specularFactor);
+                    ImGui::Text("Ks * intensidade * fator especular = %s",
+                                colorText(light.specular).c_str());
+                    ImGui::Text("Contribuicao da luz = difusa + especular = %s",
+                                colorText(light.contribution).c_str());
+                }
+                ImGui::TreePop();
+            }
+            ImGui::PopID();
+        }
+        ImGui::TreePop();
+    }
+    ImGui::Text("Soma antes do clamp = %s",colorText(trace.accumulated).c_str());
+    ImGui::Text("Cor final clamp[0,1] = %s",colorText(trace.result).c_str());
 }
 }
 
@@ -170,6 +255,9 @@ void Display::show(const Framebuffer& framebuffer,const Scene& scene,const Rende
                     ImGui::Text("INTERSECCAO MAIS PROXIMA: %s",
                                 trace.closestHit.object->debugDescription().c_str());
                     showHitDetails(trace.closestHit);
+                    ImGui::Separator();
+                    ImGui::Text("Modelo de Phong no ponto de interseccao");
+                    showPhongDetails(renderer.tracePhong(scene,trace.ray,trace.closestHit));
                 }else{
                     ImGui::Text("Nenhum objeto foi intersectado pelo raio.");
                 }
