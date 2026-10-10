@@ -8,6 +8,6 @@ class Sphere: public Object{
     Material material_;
 public:
     Sphere(const Vector3&,float,const Material&);
-    bool intersect(const Ray&,float,float,HitRecord&)const override;
+    bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const override;
     std::string debugDescription()const override;
 };

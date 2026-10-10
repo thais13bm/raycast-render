@@ -14,6 +14,6 @@ public:
     Plane(const Vector3&,const Vector3&,const Material&);
     Plane(const Vector3&,const Vector3&,const Material&,const TextureMatrix&);
     Plane(const Vector3&,const Vector3&,const Vector3&);
-    bool intersect(const Ray&,float,float,HitRecord&)const override;
+    bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const override;
     std::string debugDescription()const override;
 };

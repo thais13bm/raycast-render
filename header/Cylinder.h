@@ -12,6 +12,6 @@ class Cylinder: public Object{
 public:
     Cylinder(const Vector3&,const Vector3&,float,float,bool hasCaps=true);
     Cylinder(const Vector3&,const Vector3&,float,float,const Material&,bool hasCaps=true);
-    bool intersect(const Ray&,float,float,HitRecord&)const override;
+    bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const override;
     std::string debugDescription()const override;
 };

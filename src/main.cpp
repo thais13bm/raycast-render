@@ -41,7 +41,7 @@ static fs::path getDefaultScenePath()
     fs::path projectDirectory = sourceFile.parent_path().parent_path();
 
 
-    return projectDirectory/ "scenes"/ "scene1.txt";
+    return projectDirectory/ "scenes"/ "prova_antiga.txt";
 }
 
 
@@ -53,8 +53,8 @@ int main(int argc, char* argv[])
         // Resolução da imagem
         // -----------------------------------------------------
 
-        constexpr int WIDTH  = 500;
-        constexpr int HEIGHT = 500;
+        constexpr int WIDTH  = 1000;
+        constexpr int HEIGHT = 600;
 
 
         // -----------------------------------------------------

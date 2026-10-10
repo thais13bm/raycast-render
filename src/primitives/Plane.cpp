@@ -31,13 +31,41 @@ std::string Plane::debugDescription()const{
     return out.str();
 }
 
-bool Plane::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)const{
+bool Plane::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
+                      std::vector<std::string>* details)const{
     constexpr float epsilon = 1e-8f;
     float denominator = ray.direction.dot(normal_);
-    if(std::fabs(denominator)<epsilon)return false;
+    Vector3 displacement=point_-ray.origin;
+    float numerator=displacement.dot(normal_);
+    if(details){
+        std::ostringstream line;
+        line<<"Plano Q = ("<<point_.x<<", "<<point_.y<<", "<<point_.z<<"), N = ("
+            <<normal_.x<<", "<<normal_.y<<", "<<normal_.z<<")";
+        details->push_back(line.str());
+        line.str("");line.clear();
+        line<<"Q-O = ("<<displacement.x<<", "<<displacement.y<<", "<<displacement.z
+            <<"); D dot N = "<<denominator<<", (Q-O) dot N = "<<numerator;
+        details->push_back(line.str());
+        line.str("");line.clear();
+        line<<"Criterio paralelo: |D dot N| < "<<epsilon
+            <<"; intervalo t = ["<<tMin<<", "<<tMax<<"]";
+        details->push_back(line.str());
+    }
+    if(std::fabs(denominator)<epsilon){
+        if(details)details->push_back("Raio paralelo ao plano; sem interseccao.");
+        return false;
+    }
 
-    float t = (point_-ray.origin).dot(normal_)/denominator;
-    if(t<tMin||t>tMax)return false;
+    float t = numerator/denominator;
+    if(details){
+        std::ostringstream line;
+        line<<"t = ((Q-O) dot N)/(D dot N) = "<<t;
+        details->push_back(line.str());
+    }
+    if(t<tMin||t>tMax){
+        if(details)details->push_back("t fora do intervalo permitido.");
+        return false;
+    }
 
     hit.t        = t;
     hit.point    = ray.at(t);
@@ -52,5 +80,16 @@ bool Plane::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)const{
         hit.texture=&texture_;
     }
     hit.object   = this;
+    if(details){
+        std::ostringstream line;
+        line<<"P = O + t*D = ("<<hit.point.x<<", "<<hit.point.y<<", "<<hit.point.z
+            <<"), normal da interseccao = ("<<hit.normal.x<<", "<<hit.normal.y<<", "<<hit.normal.z<<")";
+        details->push_back(line.str());
+        if(!texture_.empty()){
+            line.str("");line.clear();
+            line<<"Textura: u = "<<hit.u<<", v = "<<hit.v;
+            details->push_back(line.str());
+        }
+    }
     return true;
 }

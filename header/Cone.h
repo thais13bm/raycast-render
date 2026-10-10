@@ -12,6 +12,6 @@ class Cone: public Object{
 public:
     Cone(const Vector3&,const Vector3&,float,float,bool hasBase=true);
     Cone(const Vector3&,const Vector3&,float,float,const Material&,bool hasBase=true);
-    bool intersect(const Ray&,float,float,HitRecord&)const override;
+    bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const override;
     std::string debugDescription()const override;
 };

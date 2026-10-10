@@ -10,7 +10,7 @@ namespace{
 constexpr float epsilon=1e-8f;
 
 bool barycentricInside(const Vector3& point,const Vector3& a,const Vector3& b,const Vector3& c,
-                       float& beta,float& gamma){
+                       float& beta,float& gamma,std::vector<std::string>* details){
     const Vector3 v0=b-a;
     const Vector3 v1=c-a;
     const Vector3 v2=point-a;
@@ -20,12 +20,35 @@ bool barycentricInside(const Vector3& point,const Vector3& a,const Vector3& b,co
     const float d20=v2.dot(v0);
     const float d21=v2.dot(v1);
     const float denominator=d00*d11-d01*d01;
-    if(std::fabs(denominator)<epsilon)return false;
+    if(details){
+        std::ostringstream line;
+        line<<"v0 = B-A = ("<<v0.x<<", "<<v0.y<<", "<<v0.z
+            <<"), v1 = C-A = ("<<v1.x<<", "<<v1.y<<", "<<v1.z
+            <<"), v2 = P-A = ("<<v2.x<<", "<<v2.y<<", "<<v2.z<<")";
+        details->push_back(line.str());
+        line.str("");line.clear();
+        line<<"d00 = "<<d00<<", d01 = "<<d01<<", d11 = "<<d11
+            <<", d20 = "<<d20<<", d21 = "<<d21
+            <<", denominador = d00*d11-d01^2 = "<<denominator;
+        details->push_back(line.str());
+    }
+    if(std::fabs(denominator)<epsilon){
+        if(details)details->push_back("Triangulo degenerado: denominador baricentrico proximo de zero.");
+        return false;
+    }
 
     beta=(d11*d20-d01*d21)/denominator;
     gamma=(d00*d21-d01*d20)/denominator;
     const float alpha=1.f-beta-gamma;
-    return alpha>=-epsilon && beta>=-epsilon && gamma>=-epsilon;
+    const bool inside=alpha>=-epsilon && beta>=-epsilon && gamma>=-epsilon;
+    if(details){
+        std::ostringstream line;
+        line<<"Coordenadas baricentricas: beta = "<<beta<<", gamma = "<<gamma
+            <<", alpha = 1-beta-gamma = "<<alpha<<"; dentro do triangulo = "
+            <<(inside?"sim":"nao");
+        details->push_back(line.str());
+    }
+    return inside;
 }
 }
 
@@ -73,7 +96,8 @@ std::array<Vector3,3> Mesh::faceVertices(const MeshFace& face)const{
             vertexById(face.vertexIds[2]).position};
 }
 
-bool Mesh::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)const{
+bool Mesh::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
+                     std::vector<std::string>* details)const{
     bool found=false;
     float closest=tMax;
 
@@ -84,21 +108,63 @@ bool Mesh::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)const{
         const Vector3 side1=vertices[2]-vertices[0];
         const Vector3 normal=side0.cross(side1);
 
+        if(details){
+            std::ostringstream line;
+            line<<"Face "<<face.id+1<<" (vertices "<<face.vertexIds[0]+1<<", "
+                <<face.vertexIds[1]+1<<", "<<face.vertexIds[2]+1<<"): A = ("
+                <<vertices[0].x<<", "<<vertices[0].y<<", "<<vertices[0].z
+                <<"), B = ("<<vertices[1].x<<", "<<vertices[1].y<<", "<<vertices[1].z
+                <<"), C = ("<<vertices[2].x<<", "<<vertices[2].y<<", "<<vertices[2].z<<")";
+            details->push_back(line.str());
+            line.str("");line.clear();
+            line<<"E1 = B-A = ("<<side0.x<<", "<<side0.y<<", "<<side0.z
+                <<"), E2 = C-A = ("<<side1.x<<", "<<side1.y<<", "<<side1.z
+                <<"), N = E1 cross E2 = ("<<normal.x<<", "<<normal.y<<", "<<normal.z
+                <<"), |N| = "<<normal.length()<<", N dot D = "<<normal.dot(ray.direction);
+            details->push_back(line.str());
+        }
+
         // Se a normal for muito pequeno, a face é degenerada e não pode ser usada para interseção.
         // Se a normal estiver apontando para o mesmo lado do raio, a face está voltada para trás e não precisa ser usada para interseção.
-        if(normal.length()<epsilon||normal.dot(ray.direction)>=0.f)continue;
+        if(normal.length()<epsilon){
+            if(details)details->push_back("Face ignorada: normal degenerada.");
+            continue;
+        }
+        if(normal.dot(ray.direction)>=0.f){
+            if(details)details->push_back("Face ignorada: backface (N dot D >= 0).");
+            continue;
+        }
 
         
         // interseção do plano da face com o raio
         const float denominator=normal.dot(ray.direction);
-        const float t=normal.dot(vertices[0]-ray.origin)/denominator;
+        const Vector3 toVertex=vertices[0]-ray.origin;
+        const float numerator=normal.dot(toVertex);
+        const float t=numerator/denominator;
+        if(details){
+            std::ostringstream line;
+            line<<"Plano da face: A-O = ("<<toVertex.x<<", "<<toVertex.y<<", "<<toVertex.z
+                <<"), numerador = N dot (A-O) = "<<numerator
+                <<", denominador = N dot D = "<<denominator<<", t = "<<t
+                <<"; intervalo = ["<<tMin<<", "<<closest<<"]";
+            details->push_back(line.str());
+        }
 
-        if(t<tMin||t>closest)continue;
+        if(t<tMin||t>closest){
+            if(details)details->push_back("Candidato fora do intervalo t permitido.");
+            continue;
+        }
 
         
         const Vector3 point=ray.at(t);
         float beta=0.f,gamma=0.f;
-        if(!barycentricInside(point,vertices[0],vertices[1],vertices[2],beta,gamma))continue;
+        if(details){
+            std::ostringstream line;
+            line<<"P = O+tD = ("<<point.x<<", "<<point.y<<", "<<point.z<<")";
+            details->push_back(line.str());
+        }
+        if(!barycentricInside(point,vertices[0],vertices[1],vertices[2],beta,gamma,details))
+            continue;
 
         closest=t;
         hit.t=t;
@@ -107,6 +173,14 @@ bool Mesh::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)const{
         hit.material=&material_;
         hit.object=this;
         found=true;
+        if(details){
+            std::ostringstream line;
+            line<<"Face aceita como mais proxima: t = "<<closest<<", normal unitaria = ("
+                <<hit.normal.x<<", "<<hit.normal.y<<", "<<hit.normal.z<<")";
+            details->push_back(line.str());
+        }
     }
+    if(details)details->push_back(found?"Resultado da malha: interseccao encontrada."
+                                         :"Resultado da malha: nenhuma face intersectada.");
     return found;
 }

@@ -42,7 +42,8 @@ std::string Cylinder::debugDescription()const{
     return out.str();
 }
 
-bool Cylinder::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)const{
+bool Cylinder::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
+                         std::vector<std::string>* details)const{
     float closest = tMax;
     Vector3 closestNormal;
     bool found = false;
@@ -56,19 +57,76 @@ bool Cylinder::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)con
     float c = originPerpendicular.dot(originPerpendicular)-radius_*radius_;
     float discriminant = halfB*halfB-a*c;
 
+    if(details){
+        std::ostringstream line;
+        line<<"Base B = ("<<baseCenter_.x<<", "<<baseCenter_.y<<", "<<baseCenter_.z
+            <<"), eixo A = ("<<axis_.x<<", "<<axis_.y<<", "<<axis_.z
+            <<"), raio = "<<radius_<<", altura = "<<height_
+            <<", tampas = "<<(hasCaps_?"sim":"nao");
+        details->push_back(line.str());
+        line.str("");line.clear();
+        line<<"O-B = ("<<offset.x<<", "<<offset.y<<", "<<offset.z<<")";
+        details->push_back(line.str());
+        line.str("");line.clear();
+        line<<"Projecao perpendicular O_p = O-B - A*((O-B) dot A) = ("
+            <<originPerpendicular.x<<", "<<originPerpendicular.y<<", "<<originPerpendicular.z
+            <<"), D_p = D - A*(D dot A) = ("<<directionPerpendicular.x<<", "
+            <<directionPerpendicular.y<<", "<<directionPerpendicular.z<<")";
+        details->push_back(line.str());
+        line.str("");line.clear();
+        line<<"Equacao lateral: a = D_p dot D_p = "<<a<<", halfB = O_p dot D_p = "
+            <<halfB<<", c = O_p dot O_p - r^2 = "<<c<<", Delta = halfB^2-a*c = "
+            <<discriminant<<"; intervalo t = ["<<tMin<<", "<<tMax<<"]";
+        details->push_back(line.str());
+    }
+
     if(std::fabs(a)>epsilon&&discriminant>=0){
         float root = std::sqrt(discriminant);
         float roots[2] = {(-halfB-root)/a,(-halfB+root)/a};
-        for(float t:roots){
-            if(t<tMin||t>closest)continue;
+        if(details){
+            std::ostringstream line;
+            line<<"sqrt(Delta) = "<<root<<"; raizes laterais t1 = "<<roots[0]<<", t2 = "<<roots[1];
+            details->push_back(line.str());
+        }
+        for(int index=0;index<2;++index){
+            float t=roots[index];
+            if(t<tMin||t>closest){
+                if(details){
+                    std::ostringstream line;
+                    line<<"t"<<index+1<<" = "<<t<<" fora do intervalo atual ["<<tMin<<", "<<closest<<"].";
+                    details->push_back(line.str());
+                }
+                continue;
+            }
             float axialDistance = offset.dot(axis_)+t*ray.direction.dot(axis_);
-            if(axialDistance<0||axialDistance>height_)continue;
+            if(details){
+                std::ostringstream line;
+                line<<"t"<<index+1<<": distancia axial = (O-B) dot A + t*(D dot A) = "
+                    <<axialDistance<<"; intervalo [0, "<<height_<<"]";
+                details->push_back(line.str());
+            }
+            if(axialDistance<0||axialDistance>height_){
+                if(details)details->push_back("Interseccao lateral fora da altura do cilindro.");
+                continue;
+            }
             Vector3 point = ray.at(t);
             Vector3 radial = perpendicularProjection(point-baseCenter_,axis_);
             closest = t;
             closestNormal = radial.normalized();
             found = true;
+            if(details){
+                std::ostringstream line;
+                line<<"P = O+tD = ("<<point.x<<", "<<point.y<<", "<<point.z
+                    <<"), radial = ("<<radial.x<<", "<<radial.y<<", "<<radial.z
+                    <<"), normal lateral = normalize(radial) = ("<<closestNormal.x<<", "
+                    <<closestNormal.y<<", "<<closestNormal.z<<"); melhor t = "<<closest;
+                details->push_back(line.str());
+            }
         }
+    }else if(details){
+        details->push_back(std::fabs(a)<=epsilon
+            ? "Direcao paralela ao eixo (a proximo de zero): sem teste das laterais."
+            : "Delta < 0: sem interseccao real com a superficie lateral.");
     }
 
     if(hasCaps_){
@@ -80,19 +138,53 @@ bool Cylinder::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)con
         Vector3 capCenters[2] = {baseCenter_,topCenter};
         for(int i=0;i<2;++i){
             HitRecord capHit;
-            if(!caps[i].intersect(ray,tMin,closest,capHit))continue;
-            if(!insideCap(capHit.point,capCenters[i],axis_,radius_))continue;
+            std::vector<std::string> capDetails;
+            if(details){
+                details->push_back(i==0?"Teste da tampa inferior:":"Teste da tampa superior:");
+            }
+            if(!caps[i].intersect(ray,tMin,closest,capHit,details?&capDetails:nullptr)){
+                if(details)details->insert(details->end(),capDetails.begin(),capDetails.end());
+                continue;
+            }
+            if(details)details->insert(details->end(),capDetails.begin(),capDetails.end());
+            const Vector3 capOffset=capHit.point-capCenters[i];
+            const bool inside=insideCap(capHit.point,capCenters[i],axis_,radius_);
+            if(details){
+                std::ostringstream line;
+                line<<"Deslocamento ao centro da tampa = ("<<capOffset.x<<", "<<capOffset.y<<", "
+                    <<capOffset.z<<"); distancia^2 = "<<capOffset.dot(capOffset)
+                    <<", raio^2 = "<<radius_*radius_<<"; dentro = "<<(inside?"sim":"nao");
+                details->push_back(line.str());
+            }
+            if(!inside)continue;
             closest = capHit.t;
             closestNormal = capHit.normal;
             found = true;
+            if(details){
+                std::ostringstream line;
+                line<<"Tampa aceita; melhor t = "<<closest<<", normal = ("
+                    <<closestNormal.x<<", "<<closestNormal.y<<", "<<closestNormal.z<<")";
+                details->push_back(line.str());
+            }
         }
+    }else if(details){
+        details->push_back("Tampas desativadas: nao foram testadas.");
     }
 
-    if(!found)return false;
+    if(!found){
+        if(details)details->push_back("Nenhuma interseccao valida com o cilindro.");
+        return false;
+    }
     hit.t = closest;
     hit.point = ray.at(closest);
     hit.normal = closestNormal;
     hit.material = &material_;
     hit.object = this;
+    if(details){
+        std::ostringstream line;
+        line<<"Hit final: t = "<<hit.t<<", P = ("<<hit.point.x<<", "<<hit.point.y<<", "
+            <<hit.point.z<<"), N = ("<<hit.normal.x<<", "<<hit.normal.y<<", "<<hit.normal.z<<")";
+        details->push_back(line.str());
+    }
     return true;
 }

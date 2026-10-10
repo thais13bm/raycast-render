@@ -45,7 +45,7 @@ Renderer::IntersectionTrace Renderer::traceClosestHit(const Scene&s,const Ray&r)
         step.objectDescription=object->debugDescription();
         step.tMin=eps_;
         step.tMax=closest;
-        step.intersects=object->intersect(r,eps_,closest,step.hit);
+        step.intersects=object->intersect(r,eps_,closest,step.hit,&step.calculationDetails);
         if(step.intersects){
             closest=step.hit.t;
             trace.found=true;
@@ -99,7 +99,8 @@ Color Renderer::evaluatePhong(const Scene&s,const Ray&r,const HitRecord&h,PhongT
             if(trace)step.objectDescription=object->debugDescription();
             step.tMin=eps_;
             step.tMax=lightTrace.distance-eps_;
-            step.intersects=object->intersect(lightTrace.shadowRay,step.tMin,step.tMax,step.hit);
+            step.intersects=object->intersect(lightTrace.shadowRay,step.tMin,step.tMax,step.hit,
+                                              trace?&step.calculationDetails:nullptr);
             if(step.intersects){
                 step.ignoredSource=step.hit.object==h.object;
                 if(!step.ignoredSource)lightTrace.inShadow=true;

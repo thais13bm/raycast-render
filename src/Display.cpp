@@ -15,9 +15,9 @@
 #include <stdexcept>
 
 namespace{
-constexpr float displayScale=1.0f;
+constexpr float displayScale=1.4f;
 constexpr float toolbarHeight=40.f;
-constexpr float interfaceScale=1.4f;
+constexpr float interfaceScale=1.6f;
 
 std::string vectorText(const Vector3& value){
     std::ostringstream out;
@@ -83,6 +83,12 @@ void showPhongDetails(const Renderer::PhongTrace& trace){
                             }else{
                                 ImGui::Text("Bloqueador da luz.");
                                 showHitDetails(step.hit);
+                            }
+                            if(ImGui::TreeNode("Calculos internos da primitiva")){
+                                for(const auto& detail:step.calculationDetails){
+                                    ImGui::TextWrapped("%s",detail.c_str());
+                                }
+                                ImGui::TreePop();
                             }
                             ImGui::TreePop();
                         }
@@ -276,6 +282,12 @@ void Display::show(const Framebuffer& framebuffer,const Scene& scene,const Rende
                             ImGui::Text("Resultado: %s",step.intersects?"intersectou dentro do intervalo":"sem interseccao valida");
                             if(step.intersects){
                                 showHitDetails(step.hit);
+                            }
+                            if(ImGui::TreeNode("Calculos internos da primitiva")){
+                                for(const auto& detail:step.calculationDetails){
+                                    ImGui::TextWrapped("%s",detail.c_str());
+                                }
+                                ImGui::TreePop();
                             }
                             if(std::isfinite(step.closestAfter)){
                                 ImGui::Text("Menor t acumulado apos este teste = %.7g",step.closestAfter);

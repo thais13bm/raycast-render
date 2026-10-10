@@ -15,6 +15,7 @@ public:
         bool intersects=false;
         bool becomesClosest=false;
         HitRecord hit;
+        std::vector<std::string> calculationDetails;
     };
 
     struct IntersectionTrace{
@@ -32,6 +33,7 @@ public:
         bool intersects=false;
         bool ignoredSource=false;
         HitRecord hit;
+        std::vector<std::string> calculationDetails;
     };
 
     struct LightTrace{
