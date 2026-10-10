@@ -12,6 +12,22 @@ Vector3 perpendicularProjection(const Vector3& vector,const Vector3& axis){
     return vector-axis*vector.dot(axis);
 }
 
+Vector3 faceForwardNormal(const Vector3& normal,const Ray& ray,
+                          std::vector<std::string>* details,const char* surface){
+    Vector3 oriented=normal.normalized();
+    const float incidence=oriented.dot(ray.direction);
+    const bool inverted=incidence>0.f;
+    if(inverted)oriented=-oriented;
+    if(details){
+        std::ostringstream line;
+        line<<surface<<": N dot D = "<<incidence
+            <<(inverted?"; hit pelo interior, normal invertida para (":"; hit pelo exterior, normal mantida em (")
+            <<oriented.x<<", "<<oriented.y<<", "<<oriented.z<<")";
+        details->push_back(line.str());
+    }
+    return oriented;
+}
+
 /*
 Verifica se o ponto está dentro do círculo definido pelo centro e raio, projetado no plano perpendicular ao eixo do cilindro.
 @param point O ponto a ser verificado.
@@ -112,13 +128,13 @@ bool Cylinder::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
             Vector3 point = ray.at(t);
             Vector3 radial = perpendicularProjection(point-baseCenter_,axis_);
             closest = t;
-            closestNormal = radial.normalized();
+            closestNormal=faceForwardNormal(radial,ray,details,"Normal lateral");
             found = true;
             if(details){
                 std::ostringstream line;
                 line<<"P = O+tD = ("<<point.x<<", "<<point.y<<", "<<point.z
                     <<"), radial = ("<<radial.x<<", "<<radial.y<<", "<<radial.z
-                    <<"), normal lateral = normalize(radial) = ("<<closestNormal.x<<", "
+                    <<"), normal lateral orientada = ("<<closestNormal.x<<", "
                     <<closestNormal.y<<", "<<closestNormal.z<<"); melhor t = "<<closest;
                 details->push_back(line.str());
             }
@@ -158,7 +174,7 @@ bool Cylinder::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
             }
             if(!inside)continue;
             closest = capHit.t;
-            closestNormal = capHit.normal;
+            closestNormal=faceForwardNormal(capHit.normal,ray,details,"Normal da tampa");
             found = true;
             if(details){
                 std::ostringstream line;

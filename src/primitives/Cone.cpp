@@ -1,5 +1,6 @@
 #include "Cone.h"
 #include "Plane.h"
+#include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <sstream>
@@ -10,6 +11,22 @@ constexpr float epsilon = 1e-8f;
 
 Vector3 perpendicularProjection(const Vector3& vector,const Vector3& axis){
     return vector-axis*vector.dot(axis);
+}
+
+Vector3 faceForwardNormal(const Vector3& normal,const Ray& ray,
+                          std::vector<std::string>* details,const char* surface){
+    Vector3 oriented=normal.normalized();
+    const float incidence=oriented.dot(ray.direction);
+    const bool inverted=incidence>0.f;
+    if(inverted)oriented=-oriented;
+    if(details){
+        std::ostringstream line;
+        line<<surface<<": N dot D = "<<incidence
+            <<(inverted?"; hit pelo interior, normal invertida para (":"; hit pelo exterior, normal mantida em (")
+            <<oriented.x<<", "<<oriented.y<<", "<<oriented.z<<")";
+        details->push_back(line.str());
+    }
+    return oriented;
 }
 
 bool insideCap(const Vector3& point,const Vector3& center,const Vector3& axis,float radius){
@@ -112,11 +129,11 @@ bool Cone::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
             return;
         }
         closest = t;
-        closestNormal = normal.normalized();
+        closestNormal=faceForwardNormal(normal,ray,details,"Normal lateral");
         found = true;
         if(details){
             std::ostringstream line;
-            line<<"Candidato lateral aceito; normal unitaria = ("<<closestNormal.x<<", "
+            line<<"Candidato lateral aceito; normal orientada = ("<<closestNormal.x<<", "
                 <<closestNormal.y<<", "<<closestNormal.z<<"), melhor t = "<<closest;
             details->push_back(line.str());
         }
@@ -131,15 +148,16 @@ bool Cone::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
         }
         if(discriminant>=0){
             float root = std::sqrt(discriminant);
-            const float roots[2]={(-halfB-root)/a,(-halfB+root)/a};
+            float roots[2]={(-halfB-root)/a,(-halfB+root)/a};
+            std::sort(roots,roots+2);
             if(details){
                 std::ostringstream line;
-                line<<"sqrt(Delta) = "<<root<<"; raizes laterais t1 = "<<roots[0]
-                    <<", t2 = "<<roots[1];
+                line<<"sqrt(Delta) = "<<root<<"; raizes laterais ordenadas t_near = "<<roots[0]
+                    <<", t_far = "<<roots[1];
                 details->push_back(line.str());
             }
-            checkSide(roots[0],"t1");
-            checkSide(roots[1],"t2");
+            checkSide(roots[0],"t_near");
+            checkSide(roots[1],"t_far");
         }else if(details){
             details->push_back("Delta < 0: sem interseccao real com a lateral.");
         }
@@ -176,7 +194,7 @@ bool Cone::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
         }
         if(inside){
             closest = baseHit.t;
-            closestNormal = baseHit.normal;
+            closestNormal=faceForwardNormal(baseHit.normal,ray,details,"Normal da base");
             found = true;
             if(details){
                 std::ostringstream line;
