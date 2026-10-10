@@ -33,6 +33,14 @@ std::string colorText(const Color& value){
     return out.str();
 }
 
+void sectionHeading(const char* label,const ImVec4& color){
+    ImGui::PushStyleColor(ImGuiCol_Text,color);
+    ImGui::PushFont(nullptr,ImGui::GetStyle().FontSizeBase*1.25f);
+    ImGui::SeparatorText(label);
+    ImGui::PopFont();
+    ImGui::PopStyleColor();
+}
+
 void showHitDetails(const HitRecord& hit){
     ImGui::Text("t = %.7g",hit.t);
     ImGui::Text("P(t) = %s",vectorText(hit.point).c_str());
@@ -42,6 +50,7 @@ void showHitDetails(const HitRecord& hit){
 }
 
 void showPhongDetails(const Renderer::PhongTrace& trace){
+    sectionHeading("Material e vetores",ImVec4(0.45f,0.78f,1.f,1.f));
     ImGui::Text("Material: Ka = %s, Kd = %s, Ks = %s, shininess = %.5g",
                 colorText(trace.ka).c_str(),colorText(trace.kd).c_str(),
                 colorText(trace.ks).c_str(),trace.shininess);
@@ -52,6 +61,7 @@ void showPhongDetails(const Renderer::PhongTrace& trace){
     ImGui::Text("Ambiente: Ka * ambiente = %s",colorText(trace.ambient).c_str());
     ImGui::Text("Epsilon do raio de sombra = %.7g",trace.epsilon);
 
+    sectionHeading("Iluminacao direta",ImVec4(1.f,0.72f,0.35f,1.f));
     if(ImGui::TreeNode("Iluminacao direta e teste de sombra")){
         for(std::size_t index=0;index<trace.lights.size();++index){
             const auto& light=trace.lights[index];
@@ -96,8 +106,10 @@ void showPhongDetails(const Renderer::PhongTrace& trace){
                     }
                     ImGui::TreePop();
                 }
-                ImGui::Text("Resultado do teste de sombra: %s",
-                            light.inShadow?"bloqueado":"sem bloqueio");
+                ImGui::TextColored(light.inShadow?ImVec4(1.f,0.38f,0.35f,1.f)
+                                                   :ImVec4(0.40f,0.88f,0.58f,1.f),
+                                   "Resultado do teste de sombra: %s",
+                                   light.inShadow?"BLOQUEADO":"SEM BLOQUEIO");
                 if(light.inShadow){
                     ImGui::Text("Contribuicao direta: difusa = (0, 0, 0), especular = (0, 0, 0)");
                 }else{
@@ -168,6 +180,15 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
     ImGui::StyleColorsDark();
     ImGui::GetIO().FontGlobalScale=interfaceScale;
     ImGui::GetStyle().ScaleAllSizes(interfaceScale);
+    ImGui::GetStyle().Colors[ImGuiCol_WindowBg]=ImVec4(0.055f,0.075f,0.11f,0.98f);
+    ImGui::GetStyle().Colors[ImGuiCol_ChildBg]=ImVec4(0.035f,0.05f,0.08f,0.72f);
+    ImGui::GetStyle().Colors[ImGuiCol_FrameBg]=ImVec4(0.11f,0.15f,0.21f,1.f);
+    ImGui::GetStyle().Colors[ImGuiCol_FrameBgHovered]=ImVec4(0.15f,0.23f,0.31f,1.f);
+    ImGui::GetStyle().Colors[ImGuiCol_Button]=ImVec4(0.13f,0.32f,0.43f,1.f);
+    ImGui::GetStyle().Colors[ImGuiCol_ButtonHovered]=ImVec4(0.18f,0.46f,0.59f,1.f);
+    ImGui::GetStyle().Colors[ImGuiCol_Separator]=ImVec4(0.22f,0.37f,0.48f,0.8f);
+    ImGui::GetStyle().Colors[ImGuiCol_Header]=ImVec4(0.12f,0.28f,0.38f,0.85f);
+    ImGui::GetStyle().Colors[ImGuiCol_HeaderHovered]=ImVec4(0.16f,0.40f,0.53f,0.9f);
     if(!ImGui_ImplGlfw_InitForOpenGL(window,true)){
         ImGui::DestroyContext();
         glfwDestroyWindow(window);
@@ -273,12 +294,13 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
             ImVec2(std::max(320.f,io.DisplaySize.x-24.f),std::max(280.f,io.DisplaySize.y-24.f)),
             ImGuiCond_Appearing);
         if(ImGui::BeginPopupModal("Calculadora de interseccao",nullptr,ImGuiWindowFlags_NoSavedSettings)){
+            sectionHeading("CALCULADORA DE INTERSECCAO",ImVec4(0.48f,0.82f,1.f,1.f));
             ImGui::TextWrapped("Informe a origem P0 e o ponto LookAt. O raio e construido como "
                                "R(t) = P0 + t * D, com D = normalize(LookAt - P0).");
-            ImGui::Separator();
+            sectionHeading("Raio de entrada",ImVec4(0.65f,0.78f,0.9f,1.f));
             ImGui::InputFloat3("P0",origin,"%.5f");
             ImGui::InputFloat3("LookAt",lookAt,"%.5f");
-            if(ImGui::Button("Calcular interseccao")){
+            if(ImGui::Button("CALCULAR INTERSECCAO")){
                 const Vector3 p0(origin[0],origin[1],origin[2]);
                 const Vector3 target(lookAt[0],lookAt[1],lookAt[2]);
                 const Vector3 direction=target-p0;
@@ -296,27 +318,26 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
             }
 
             if(hasTrace){
-                ImGui::Separator();
-                ImGui::Text("Raio calculado");
+                sectionHeading("Raio calculado",ImVec4(0.45f,0.78f,1.f,1.f));
                 ImGui::Text("P0 = %s",vectorText(trace.ray.origin).c_str());
                 ImGui::Text("D = normalize(LookAt - P0) = %s",vectorText(trace.ray.direction).c_str());
                 ImGui::Text("Comprimento de D = %.6f",trace.ray.direction.length());
                 ImGui::Text("Intervalo inicial de busca: tMin = %.7g, tMax = +infinito",1e-4f);
-                ImGui::Separator();
 
                 if(trace.found){
-                    ImGui::Text("INTERSECCAO MAIS PROXIMA: %s",
-                                trace.closestHit.object->debugDescription().c_str());
+                    ImGui::TextColored(ImVec4(0.43f,0.9f,0.62f,1.f),
+                                       "INTERSECCAO MAIS PROXIMA");
+                    ImGui::TextWrapped("%s",trace.closestHit.object->debugDescription().c_str());
                     showHitDetails(trace.closestHit);
-                    ImGui::Separator();
-                    ImGui::Text("Modelo de Phong no ponto de interseccao");
+                    sectionHeading("Modelo de Phong no ponto",ImVec4(1.f,0.72f,0.35f,1.f));
                     showPhongDetails(renderer.tracePhong(scene,trace.ray,trace.closestHit));
                 }else{
-                    ImGui::Text("Nenhum objeto foi intersectado pelo raio.");
+                    ImGui::TextColored(ImVec4(1.f,0.62f,0.4f,1.f),
+                                       "Nenhum objeto foi intersectado pelo raio.");
                 }
 
-                ImGui::Separator();
-                ImGui::Text("Passo a passo do closestHit (%zu objetos)",trace.steps.size());
+                sectionHeading("Etapas de interseccao",ImVec4(0.62f,0.72f,1.f,1.f));
+                ImGui::Text("%zu objetos testados pelo closestHit",trace.steps.size());
                 if(ImGui::BeginChild("intersection steps",ImVec2(0.f,io.DisplaySize.y*0.32f),true)){
                     for(const auto& step:trace.steps){
                         ImGui::PushID(static_cast<int>(step.objectIndex));
@@ -349,8 +370,7 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
                 ImGui::EndChild();
             }
 
-            ImGui::Separator();
-            if(ImGui::Button("Fechar")){
+            if(ImGui::Button("FECHAR")){
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
