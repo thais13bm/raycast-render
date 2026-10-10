@@ -26,11 +26,11 @@ bool insideCap(const Vector3& point,const Vector3& center,const Vector3& axis,fl
 }
 }
 
-Cylinder::Cylinder(const Vector3& baseCenter,const Vector3& direction,float radius,float height):
-    Cylinder(baseCenter,direction,radius,height,Material()){}
+Cylinder::Cylinder(const Vector3& baseCenter,const Vector3& direction,float radius,float height,bool hasCaps):
+    Cylinder(baseCenter,direction,radius,height,Material(),hasCaps){}
 
-Cylinder::Cylinder(const Vector3& baseCenter,const Vector3& direction,float radius,float height,const Material& material):
-    baseCenter_(baseCenter),axis_(direction.normalized()),radius_(radius),height_(height),material_(material){
+Cylinder::Cylinder(const Vector3& baseCenter,const Vector3& direction,float radius,float height,const Material& material,bool hasCaps):
+    baseCenter_(baseCenter),axis_(direction.normalized()),radius_(radius),height_(height),hasCaps_(hasCaps),material_(material){
     if(direction.length()<epsilon)throw std::invalid_argument("A direcao do cilindro nao pode ser nula");
     if(radius<=0||height<=0)throw std::invalid_argument("O raio e a altura do cilindro devem ser positivos");
 }
@@ -71,19 +71,21 @@ bool Cylinder::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)con
         }
     }
 
-    Vector3 topCenter = baseCenter_+axis_*height_;
-    Plane caps[2] = {
-        Plane(baseCenter_,-axis_,material_),
-        Plane(topCenter,axis_,material_)
-    };
-    Vector3 capCenters[2] = {baseCenter_,topCenter};
-    for(int i=0;i<2;++i){
-        HitRecord capHit;
-        if(!caps[i].intersect(ray,tMin,closest,capHit))continue;
-        if(!insideCap(capHit.point,capCenters[i],axis_,radius_))continue;
-        closest = capHit.t;
-        closestNormal = capHit.normal;
-        found = true;
+    if(hasCaps_){
+        Vector3 topCenter = baseCenter_+axis_*height_;
+        Plane caps[2] = {
+            Plane(baseCenter_,-axis_,material_),
+            Plane(topCenter,axis_,material_)
+        };
+        Vector3 capCenters[2] = {baseCenter_,topCenter};
+        for(int i=0;i<2;++i){
+            HitRecord capHit;
+            if(!caps[i].intersect(ray,tMin,closest,capHit))continue;
+            if(!insideCap(capHit.point,capCenters[i],axis_,radius_))continue;
+            closest = capHit.t;
+            closestNormal = capHit.normal;
+            found = true;
+        }
     }
 
     if(!found)return false;

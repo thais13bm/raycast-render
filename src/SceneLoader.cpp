@@ -22,6 +22,16 @@ static Color col(std::istream&i){
     return{r,g,b};
 }
 
+static bool optionalBoolean(std::istream& input,std::string& pending,bool& hasPending,bool defaultValue){
+    std::string token;
+    if(!(input>>token))return defaultValue;
+    if(token=="1"||token=="true")return true;
+    if(token=="0"||token=="false")return false;
+    pending=token;
+    hasPending=true;
+    return defaultValue;
+}
+
 static int objVertexIndex(const std::string& token,std::size_t vertexCount){
     const std::size_t separator=token.find('/');
     const int index=std::stoi(token.substr(0,separator));
@@ -81,7 +91,8 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             auto ka=col(in),kd=col(in),ks=col(in);
             float n;
             in>>n;
-            s.objects.push_back(std::make_shared<Cylinder>(baseCenter,direction,radius,height,Material(ka,kd,ks,n)));
+            const bool hasCaps=optionalBoolean(in,pending,hasPending,true);
+            s.objects.push_back(std::make_shared<Cylinder>(baseCenter,direction,radius,height,Material(ka,kd,ks,n),hasCaps));
         }else if (t=="cone"){
             auto baseCenter=v3(in);
             auto direction=v3(in);
@@ -90,7 +101,8 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             auto ka=col(in),kd=col(in),ks=col(in);
             float n;
             in>>n;
-            s.objects.push_back(std::make_shared<Cone>(baseCenter,direction,radius,height,Material(ka,kd,ks,n)));
+            const bool hasBase=optionalBoolean(in,pending,hasPending,true);
+            s.objects.push_back(std::make_shared<Cone>(baseCenter,direction,radius,height,Material(ka,kd,ks,n),hasBase));
         }else if(t=="mesh"){
             std::vector<MeshVertex> vertices;
             std::vector<MeshFace> faces;

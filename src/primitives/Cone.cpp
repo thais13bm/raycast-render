@@ -18,11 +18,11 @@ bool insideCap(const Vector3& point,const Vector3& center,const Vector3& axis,fl
 }
 }
 
-Cone::Cone(const Vector3& baseCenter,const Vector3& direction,float radius,float height):
-    Cone(baseCenter,direction,radius,height,Material()){}
+Cone::Cone(const Vector3& baseCenter,const Vector3& direction,float radius,float height,bool hasBase):
+    Cone(baseCenter,direction,radius,height,Material(),hasBase){}
 
-Cone::Cone(const Vector3& baseCenter,const Vector3& direction,float radius,float height,const Material& material):
-    baseCenter_(baseCenter),axis_(direction.normalized()),radius_(radius),height_(height),material_(material){
+Cone::Cone(const Vector3& baseCenter,const Vector3& direction,float radius,float height,const Material& material,bool hasBase):
+    baseCenter_(baseCenter),axis_(direction.normalized()),radius_(radius),height_(height),hasBase_(hasBase),material_(material){
     if(direction.length()<epsilon)throw std::invalid_argument("A direcao do cone nao pode ser nula");
     if(radius<=0||height<=0)throw std::invalid_argument("O raio e a altura do cone devem ser positivos");
 }
@@ -76,12 +76,14 @@ bool Cone::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit)const{
         checkSide(-c/(2*halfB));
     }
 
-    Plane base(baseCenter_,-axis_,material_);
-    HitRecord baseHit;
-    if(base.intersect(ray,tMin,closest,baseHit)&&insideCap(baseHit.point,baseCenter_,axis_,radius_)){
-        closest = baseHit.t;
-        closestNormal = baseHit.normal;
-        found = true;
+    if(hasBase_){
+        Plane base(baseCenter_,-axis_,material_);
+        HitRecord baseHit;
+        if(base.intersect(ray,tMin,closest,baseHit)&&insideCap(baseHit.point,baseCenter_,axis_,radius_)){
+            closest = baseHit.t;
+            closestNormal = baseHit.normal;
+            found = true;
+        }
     }
 
     if(!found)return false;

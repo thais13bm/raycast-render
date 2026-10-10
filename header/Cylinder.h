@@ -7,10 +7,11 @@ class Cylinder: public Object{
     Vector3 axis_;
     float   radius_;
     float   height_;
+    bool    hasCaps_;
     Material material_;
 public:
-    Cylinder(const Vector3&,const Vector3&,float,float);
-    Cylinder(const Vector3&,const Vector3&,float,float,const Material&);
+    Cylinder(const Vector3&,const Vector3&,float,float,bool hasCaps=true);
+    Cylinder(const Vector3&,const Vector3&,float,float,const Material&,bool hasCaps=true);
     bool intersect(const Ray&,float,float,HitRecord&)const override;
     std::string debugDescription()const override;
 };

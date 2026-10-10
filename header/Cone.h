@@ -7,10 +7,11 @@ class Cone: public Object{
     Vector3 axis_;
     float   radius_;
     float   height_;
+    bool    hasBase_;
     Material material_;
 public:
-    Cone(const Vector3&,const Vector3&,float,float);
-    Cone(const Vector3&,const Vector3&,float,float,const Material&);
+    Cone(const Vector3&,const Vector3&,float,float,bool hasBase=true);
+    Cone(const Vector3&,const Vector3&,float,float,const Material&,bool hasBase=true);
     bool intersect(const Ray&,float,float,HitRecord&)const override;
     std::string debugDescription()const override;
 };

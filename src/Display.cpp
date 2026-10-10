@@ -15,7 +15,7 @@
 #include <stdexcept>
 
 namespace{
-constexpr float displayScale=1.2f;
+constexpr float displayScale=1.0f;
 constexpr float toolbarHeight=40.f;
 constexpr float interfaceScale=1.4f;
 
