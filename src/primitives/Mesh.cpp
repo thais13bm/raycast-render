@@ -9,36 +9,39 @@
 namespace{
 constexpr float epsilon=1e-8f;
 
+float mixedProduct(const Vector3& a,const Vector3& b,const Vector3& c){
+    return c.dot(a.cross(b));
+}
+
 bool barycentricInside(const Vector3& point,const Vector3& a,const Vector3& b,const Vector3& c,
                        float& beta,float& gamma,std::vector<std::string>* details){
     const Vector3 v0=b-a;
     const Vector3 v1=c-a;
     const Vector3 v2=point-a;
-    const float d00=v0.dot(v0);
-    const float d01=v0.dot(v1);
-    const float d11=v1.dot(v1);
-    const float d20=v2.dot(v0);
-    const float d21=v2.dot(v1);
-    const float denominator=d00*d11-d01*d01;
+    const Vector3 normal=v0.cross(v1);
+    const float denominator=mixedProduct(v0,v1,normal);
+    const float betaNumerator=mixedProduct(v2,v1,normal);
+    const float gammaNumerator=mixedProduct(v0,v2,normal);
     if(details){
         std::ostringstream line;
         line<<"v0 = B-A = ("<<v0.x<<", "<<v0.y<<", "<<v0.z
             <<"), v1 = C-A = ("<<v1.x<<", "<<v1.y<<", "<<v1.z
-            <<"), v2 = P-A = ("<<v2.x<<", "<<v2.y<<", "<<v2.z<<")";
+            <<"), v2 = P-A = ("<<v2.x<<", "<<v2.y<<", "<<v2.z
+            <<"), N = v0 cross v1 = ("<<normal.x<<", "<<normal.y<<", "<<normal.z<<")";
         details->push_back(line.str());
         line.str("");line.clear();
-        line<<"d00 = "<<d00<<", d01 = "<<d01<<", d11 = "<<d11
-            <<", d20 = "<<d20<<", d21 = "<<d21
-            <<", denominador = d00*d11-d01^2 = "<<denominator;
+        line<<"Produto misto (v0, v1, N) = "<<denominator
+            <<", produto misto (v2, v1, N) = "<<betaNumerator
+            <<", produto misto (v0, v2, N) = "<<gammaNumerator;
         details->push_back(line.str());
     }
     if(std::fabs(denominator)<epsilon){
-        if(details)details->push_back("Triangulo degenerado: denominador baricentrico proximo de zero.");
+        if(details)details->push_back("Triangulo degenerado: produto misto proximo de zero.");
         return false;
     }
 
-    beta=(d11*d20-d01*d21)/denominator;
-    gamma=(d00*d21-d01*d20)/denominator;
+    beta=betaNumerator/denominator;
+    gamma=gammaNumerator/denominator;
     const float alpha=1.f-beta-gamma;
     const bool inside=alpha>=-epsilon && beta>=-epsilon && gamma>=-epsilon;
     if(details){
