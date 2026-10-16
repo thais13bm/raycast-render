@@ -207,6 +207,7 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
     float lookAt[3]={0.f,0.f,-1.f};
     bool hasTrace=false;
     bool openCalculator=false;
+    bool copyCalculatorContents=false;
     bool draggingCamera=false;
     bool previewActive=false;
     double previousCursorX=0.0;
@@ -294,6 +295,13 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
             ImVec2(std::max(320.f,io.DisplaySize.x-24.f),std::max(280.f,io.DisplaySize.y-24.f)),
             ImGuiCond_Appearing);
         if(ImGui::BeginPopupModal("Calculadora de interseccao",nullptr,ImGuiWindowFlags_NoSavedSettings)){
+            if(copyCalculatorContents){
+                ImGui::LogToClipboard(99);
+                copyCalculatorContents=false;
+            }
+            if(ImGui::Button("COPIAR")){
+                copyCalculatorContents=true;
+            }
             sectionHeading("CALCULADORA DE INTERSECCAO",ImVec4(0.48f,0.82f,1.f,1.f));
             ImGui::TextWrapped("Informe a origem P0 e o ponto LookAt. O raio e construido como "
                                "R(t) = P0 + t * D, com D = normalize(LookAt - P0).");
