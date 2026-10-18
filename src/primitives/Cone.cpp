@@ -60,14 +60,18 @@ bool Cone::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
     Vector3 offset = ray.origin-baseCenter_;
     float originAxial = offset.dot(axis_);
     float directionAxial = ray.direction.dot(axis_);
-    Vector3 originPerpendicular = perpendicularProjection(offset,axis_);
-    Vector3 directionPerpendicular = perpendicularProjection(ray.direction,axis_);
-
-    float slope = radius_/height_;
-    float slopeSquared = slope*slope;
-    float a = directionPerpendicular.dot(directionPerpendicular)-slopeSquared*directionAxial*directionAxial;
-    float halfB = originPerpendicular.dot(directionPerpendicular)+slopeSquared*(height_-originAxial)*directionAxial;
-    float c = originPerpendicular.dot(originPerpendicular)-slopeSquared*(height_-originAxial)*(height_-originAxial);
+    Vector3 apex = baseCenter_+axis_*height_;
+    Vector3 apexToOrigin = apex-ray.origin;
+    float cosTheta = height_/std::sqrt(height_*height_+radius_*radius_);
+    float cosThetaSquared = cosTheta*cosTheta;
+    float sinThetaSquared = 1.f-cosThetaSquared;
+    float directionSquared = ray.direction.dot(ray.direction);
+    float directionDotV = ray.direction.dot(apexToOrigin);
+    float vDotAxis = apexToOrigin.dot(axis_);
+    float vSquared = apexToOrigin.dot(apexToOrigin);
+    float a = directionAxial*directionAxial-directionSquared*cosThetaSquared;
+    float b = directionDotV*cosThetaSquared-vDotAxis*directionAxial;
+    float c = vDotAxis*vDotAxis-vSquared*cosThetaSquared;
 
     if(details){
         std::ostringstream line;
@@ -81,13 +85,34 @@ bool Cone::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
             <<"), altura axial da origem = "<<originAxial<<", D dot A = "<<directionAxial;
         details->push_back(line.str());
         line.str("");line.clear();
-        line<<"O_p = ("<<originPerpendicular.x<<", "<<originPerpendicular.y<<", "
-            <<originPerpendicular.z<<"), D_p = ("<<directionPerpendicular.x<<", "
-            <<directionPerpendicular.y<<", "<<directionPerpendicular.z<<")";
+        line<<"V = apex - O = ("<<apexToOrigin.x<<", "<<apexToOrigin.y<<", "
+            <<apexToOrigin.z<<"), cos(theta) = h/sqrt(h^2+r^2) = "<<cosTheta
+            <<", cos^2(theta) = "<<cosThetaSquared;
         details->push_back(line.str());
         line.str("");line.clear();
-        line<<"k = r/h = "<<slope<<", k^2 = "<<slopeSquared
-            <<"; a = "<<a<<", halfB = "<<halfB<<", c = "<<c
+        line<<"Produtos escalares: D dot D = "<<directionSquared<<", D dot A = "<<directionAxial
+            <<", D dot V = "<<directionDotV<<", V dot A = "<<vDotAxis
+            <<", V dot V = "<<vSquared;
+        details->push_back(line.str());
+        line.str("");line.clear();
+        line<<"Coeficiente a = (D dot A)^2 - (D dot D)*cos^2(theta) = "
+            <<directionAxial<<"^2 - "<<directionSquared<<"*"<<cosThetaSquared
+            <<" = "<<directionAxial*directionAxial<<" - "<<directionSquared*cosThetaSquared
+            <<" = "<<a;
+        details->push_back(line.str());
+        line.str("");line.clear();
+        line<<"Coeficiente b = (V dot D)*cos^2(theta) - (V dot A)*(D dot A) = "
+            <<directionDotV<<"*"<<cosThetaSquared<<" - "<<vDotAxis<<"*"<<directionAxial
+            <<" = "<<directionDotV*cosThetaSquared<<" - "<<vDotAxis*directionAxial
+            <<" = "<<b;
+        details->push_back(line.str());
+        line.str("");line.clear();
+        line<<"Coeficiente c = (V dot A)^2 - (V dot V)*cos^2(theta) = "
+            <<vDotAxis<<"^2 - "<<vSquared<<"*"<<cosThetaSquared
+            <<" = "<<vDotAxis*vDotAxis<<" - "<<vSquared*cosThetaSquared<<" = "<<c;
+        details->push_back(line.str());
+        line.str("");line.clear();
+        line<<"Equacao lateral a*t^2 + 2*b*t + c = 0: a = "<<a<<", b = "<<b<<", c = "<<c
             <<"; intervalo t = ["<<tMin<<", "<<tMax<<"]";
         details->push_back(line.str());
     }
@@ -115,7 +140,7 @@ bool Cone::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
         Vector3 point = ray.at(t);
         Vector3 radial = perpendicularProjection(point-baseCenter_,axis_);
         float remainingHeight = height_-axialDistance;
-        Vector3 normal = radial+axis_*(slopeSquared*remainingHeight);
+        Vector3 normal = radial+axis_*(sinThetaSquared/cosThetaSquared*remainingHeight);
         if(details){
             std::ostringstream line;
             line<<"P = O+tD = ("<<point.x<<", "<<point.y<<", "<<point.z
@@ -140,15 +165,15 @@ bool Cone::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
     };
 
     if(std::fabs(a)>epsilon){
-        float discriminant = halfB*halfB-a*c;
+        float discriminant = b*b-a*c;
         if(details){
             std::ostringstream line;
-            line<<"Delta = halfB^2-a*c = "<<discriminant;
+            line<<"Delta = b^2-a*c = "<<discriminant;
             details->push_back(line.str());
         }
         if(discriminant>=0){
             float root = std::sqrt(discriminant);
-            float roots[2]={(-halfB-root)/a,(-halfB+root)/a};
+            float roots[2]={(-b-root)/a,(-b+root)/a};
             std::sort(roots,roots+2);
             if(details){
                 std::ostringstream line;
@@ -161,16 +186,16 @@ bool Cone::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
         }else if(details){
             details->push_back("Delta < 0: sem interseccao real com a lateral.");
         }
-    }else if(std::fabs(halfB)>epsilon){
-        const float t=-c/(2*halfB);
+    }else if(std::fabs(b)>epsilon){
+        const float t=-c/(2*b);
         if(details){
             std::ostringstream line;
-            line<<"a proximo de zero; equacao linear: t = -c/(2*halfB) = "<<t;
+            line<<"a proximo de zero; equacao linear: t = -c/(2*b) = "<<t;
             details->push_back(line.str());
         }
         checkSide(t,"t linear");
     }else if(details){
-        details->push_back("a e halfB proximos de zero; sem candidato lateral.");
+        details->push_back("a e b proximos de zero; sem candidato lateral.");
     }
 
     if(hasBase_){
