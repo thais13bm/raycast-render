@@ -10,6 +10,7 @@ class Plane: public Object{
     Vector3 textureV_;
     Material material_;
     TextureMatrix texture_;
+    void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;
 public:
     Plane(const Vector3&,const Vector3&,const Material&);
     Plane(const Vector3&,const Vector3&,const Material&,const TextureMatrix&);

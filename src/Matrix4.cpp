@@ -174,7 +174,14 @@ Matrix4 Matrix4::operator*(const Matrix4& other) const {
     return result;
 }
 
-Vector3 Matrix4::transformPoint(const Vector3& point) const {
+Vector3 Matrix4::transformPoint(const Vector3& point,
+                               const Matrix4& translation,
+                               const Matrix4& rotation,
+                               const Matrix4& scale) {
+    return (translation * rotation * scale).multiplyPoint(point);
+}
+
+Vector3 Matrix4::multiplyPoint(const Vector3& point) const {
     const float x = (*this)(0, 0) * point.x +
                     (*this)(0, 1) * point.y +
                     (*this)(0, 2) * point.z + (*this)(0, 3);

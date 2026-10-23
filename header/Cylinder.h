@@ -9,6 +9,7 @@ class Cylinder: public Object{
     float   height_;
     bool    hasCaps_;
     Material material_;
+    void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;
 public:
     Cylinder(const Vector3&,const Vector3&,float,float,bool hasCaps=true);
     Cylinder(const Vector3&,const Vector3&,float,float,const Material&,bool hasCaps=true);

@@ -1,0 +1,39 @@
+#include "Object.h"
+#include <cmath>
+#include <stdexcept>
+
+Object::~Object() = default;
+
+float Object::requireUniformPositiveScale(const Matrix4& scale){
+    const float x=scale(0,0),y=scale(1,1),z=scale(2,2);
+    constexpr float epsilon=1.0e-6f;
+    if(x<=0.0f||y<=0.0f||z<=0.0f||
+       std::abs(x-y)>epsilon||std::abs(x-z)>epsilon){
+        throw std::invalid_argument(
+            "This parametric object requires a uniform positive scale.");
+    }
+    return x;
+}
+
+std::string Object::debugDescription()const{
+    return "Objeto";
+}
+
+void Object::setTranslation(float x,float y,float z){
+    translationMatrix_=Matrix4::translation(x,y,z);
+}
+
+void Object::setScale(float x,float y,float z){
+    scaleMatrix_=Matrix4::scale(x,y,z);
+}
+
+void Object::setRotation(float x,float y,float z){
+    rotationMatrix_=Matrix4::rotationXYZ({x,y,z});
+}
+
+void Object::applyTransformations(){
+    transformAttributes(translationMatrix_,rotationMatrix_,scaleMatrix_);
+    translationMatrix_=Matrix4();
+    scaleMatrix_=Matrix4();
+    rotationMatrix_=Matrix4();
+}

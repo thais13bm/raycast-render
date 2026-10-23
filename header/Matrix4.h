@@ -24,8 +24,13 @@ public:
 
     Matrix4 operator*(const Matrix4& other) const;
 
+    // Applies T * R * S to a point.
+    static Vector3 transformPoint(const Vector3& point,
+                                  const Matrix4& translation,
+                                  const Matrix4& rotation,
+                                  const Matrix4& scale);
     // Applies the matrix to (x, y, z, 1), including translation and perspective divide.
-    Vector3 transformPoint(const Vector3& point) const;
+    Vector3 multiplyPoint(const Vector3& point) const;
     // Applies the matrix to (x, y, z, 0), excluding translation.
     Vector3 transformDirection(const Vector3& direction) const;
 

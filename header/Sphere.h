@@ -6,6 +6,7 @@ class Sphere: public Object{
     Vector3 center_;
     float   radius_;
     Material material_;
+    void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;
 public:
     Sphere(const Vector3&,float,const Material&);
     bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const override;

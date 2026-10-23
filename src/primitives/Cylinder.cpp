@@ -51,6 +51,15 @@ Cylinder::Cylinder(const Vector3& baseCenter,const Vector3& direction,float radi
     if(radius<=0||height<=0)throw std::invalid_argument("O raio e a altura do cilindro devem ser positivos");
 }
 
+void Cylinder::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
+                                   const Matrix4& scale){
+    const float uniformScale=requireUniformPositiveScale(scale);
+    baseCenter_=Matrix4::transformPoint(baseCenter_,translation,rotation,scale);
+    axis_=rotation.transformDirection(axis_).normalized();
+    radius_*=uniformScale;
+    height_*=uniformScale;
+}
+
 std::string Cylinder::debugDescription()const{
     std::ostringstream out;
     out<<std::fixed<<std::setprecision(4)<<"Cilindro | base=("<<baseCenter_.x<<", "<<baseCenter_.y<<", "<<baseCenter_.z

@@ -80,6 +80,14 @@ Mesh::Mesh(std::vector<MeshVertex> vertices,std::vector<MeshFace> faces,const Ma
     edges_=buildEdges(faces_);
 }
 
+void Mesh::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
+                               const Matrix4& scale){
+    for(auto& vertex:vertices_){
+        vertex.position=Matrix4::transformPoint(
+            vertex.position,translation,rotation,scale);
+    }
+}
+
 std::string Mesh::debugDescription()const{
     std::ostringstream out;
     out<<"Malha | vertices="<<vertices_.size()<<", arestas="<<edges_.size()<<", faces="<<faces_.size();

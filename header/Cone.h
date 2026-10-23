@@ -9,6 +9,7 @@ class Cone: public Object{
     float   height_;
     bool    hasBase_;
     Material material_;
+    void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;
 public:
     Cone(const Vector3&,const Vector3&,float,float,bool hasBase=true);
     Cone(const Vector3&,const Vector3&,float,float,const Material&,bool hasBase=true);
