@@ -1,0 +1,210 @@
+#include "Matrix4.h"
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+
+namespace {
+constexpr float pi = 3.14159265358979323846f;
+constexpr float degreesToRadians = pi / 180.0f;
+}
+
+Matrix4::Matrix4()
+    : values_{1.0f, 0.0f, 0.0f, 0.0f,
+              0.0f, 1.0f, 0.0f, 0.0f,
+              0.0f, 0.0f, 1.0f, 0.0f,
+              0.0f, 0.0f, 0.0f, 1.0f} {}
+
+Matrix4::Matrix4(std::array<float, 16> values)
+    : values_(values) {}
+
+Matrix4 Matrix4::translation(float x, float y, float z) {
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
+        throw std::invalid_argument("Translation values must be finite.");
+    }
+    Matrix4 result;
+    result(0, 3) = x;
+    result(1, 3) = y;
+    result(2, 3) = z;
+    return result;
+}
+
+Matrix4 Matrix4::scale(float x, float y, float z) {
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
+        throw std::invalid_argument("Scale values must be finite.");
+    }
+    Matrix4 result;
+    result(0, 0) = x;
+    result(1, 1) = y;
+    result(2, 2) = z;
+    return result;
+}
+
+Matrix4 Matrix4::rotationX(float degrees) {
+    if (!std::isfinite(degrees)) {
+        throw std::invalid_argument("Rotation angle must be finite.");
+    }
+    const float angle = degrees * degreesToRadians;
+    const float cosine = std::cos(angle);
+    const float sine = std::sin(angle);
+    Matrix4 result;
+    result(1, 1) = cosine;
+    result(1, 2) = -sine;
+    result(2, 1) = sine;
+    result(2, 2) = cosine;
+    return result;
+}
+
+Matrix4 Matrix4::rotationY(float degrees) {
+    if (!std::isfinite(degrees)) {
+        throw std::invalid_argument("Rotation angle must be finite.");
+    }
+    const float angle = degrees * degreesToRadians;
+    const float cosine = std::cos(angle);
+    const float sine = std::sin(angle);
+    Matrix4 result;
+    result(0, 0) = cosine;
+    result(0, 2) = sine;
+    result(2, 0) = -sine;
+    result(2, 2) = cosine;
+    return result;
+}
+
+Matrix4 Matrix4::rotationZ(float degrees) {
+    if (!std::isfinite(degrees)) {
+        throw std::invalid_argument("Rotation angle must be finite.");
+    }
+    const float angle = degrees * degreesToRadians;
+    const float cosine = std::cos(angle);
+    const float sine = std::sin(angle);
+    Matrix4 result;
+    result(0, 0) = cosine;
+    result(0, 1) = -sine;
+    result(1, 0) = sine;
+    result(1, 1) = cosine;
+    return result;
+}
+
+Matrix4 Matrix4::rotationXYZ(const Vector3& degrees) {
+    return rotationZ(degrees.z) * rotationY(degrees.y) *
+           rotationX(degrees.x);
+}
+
+Matrix4 Matrix4::rotationFromTo(const Vector3& from, const Vector3& to) {
+    const float fromLength = std::hypot(from.x, from.y, from.z);
+    const float toLength = std::hypot(to.x, to.y, to.z);
+    if (!std::isfinite(fromLength) || !std::isfinite(toLength) ||
+        fromLength < 1.0e-8f || toLength < 1.0e-8f) {
+        throw std::invalid_argument(
+            "Rotation vectors must be finite and non-zero.");
+    }
+
+    const Vector3 normalizedFrom = from / fromLength;
+    const Vector3 normalizedTo = to / toLength;
+    const float cosine = std::clamp(
+        normalizedFrom.dot(normalizedTo), -1.0f, 1.0f);
+    Vector3 quaternionVector;
+    float quaternionW;
+    if (cosine < -1.0f + 1.0e-6f) {
+        Vector3 basis;
+        if (std::abs(normalizedFrom.x) <= std::abs(normalizedFrom.y) &&
+            std::abs(normalizedFrom.x) <= std::abs(normalizedFrom.z)) {
+            basis = {1.0f, 0.0f, 0.0f};
+        } else if (std::abs(normalizedFrom.y) <=
+                   std::abs(normalizedFrom.z)) {
+            basis = {0.0f, 1.0f, 0.0f};
+        } else {
+            basis = {0.0f, 0.0f, 1.0f};
+        }
+        quaternionVector = normalizedFrom.cross(basis).normalized();
+        quaternionW = 0.0f;
+    } else {
+        quaternionW = 1.0f + cosine;
+        quaternionVector = normalizedFrom.cross(normalizedTo);
+        const float quaternionLength = std::sqrt(
+            quaternionW * quaternionW +
+            quaternionVector.x * quaternionVector.x +
+            quaternionVector.y * quaternionVector.y +
+            quaternionVector.z * quaternionVector.z);
+        quaternionW /= quaternionLength;
+        quaternionVector = quaternionVector / quaternionLength;
+    }
+
+    const float x = quaternionVector.x;
+    const float y = quaternionVector.y;
+    const float z = quaternionVector.z;
+    const float w = quaternionW;
+    Matrix4 result;
+    result(0, 0) = 1.0f - 2.0f * (y * y + z * z);
+    result(0, 1) = 2.0f * (x * y - z * w);
+    result(0, 2) = 2.0f * (x * z + y * w);
+    result(1, 0) = 2.0f * (x * y + z * w);
+    result(1, 1) = 1.0f - 2.0f * (x * x + z * z);
+    result(1, 2) = 2.0f * (y * z - x * w);
+    result(2, 0) = 2.0f * (x * z - y * w);
+    result(2, 1) = 2.0f * (y * z + x * w);
+    result(2, 2) = 1.0f - 2.0f * (x * x + y * y);
+    return result;
+}
+
+float& Matrix4::operator()(std::size_t row, std::size_t column) {
+    if (row >= 4 || column >= 4) {
+        throw std::out_of_range("Matrix4 index out of range.");
+    }
+    return values_[row * 4 + column];
+}
+
+const float& Matrix4::operator()(std::size_t row,
+                                 std::size_t column) const {
+    if (row >= 4 || column >= 4) {
+        throw std::out_of_range("Matrix4 index out of range.");
+    }
+    return values_[row * 4 + column];
+}
+
+Matrix4 Matrix4::operator*(const Matrix4& other) const {
+    Matrix4 result(std::array<float, 16>{});
+    for (std::size_t row = 0; row < 4; ++row) {
+        for (std::size_t column = 0; column < 4; ++column) {
+            for (std::size_t inner = 0; inner < 4; ++inner) {
+                result(row, column) +=
+                    (*this)(row, inner) * other(inner, column);
+            }
+        }
+    }
+    return result;
+}
+
+Vector3 Matrix4::transformPoint(const Vector3& point) const {
+    const float x = (*this)(0, 0) * point.x +
+                    (*this)(0, 1) * point.y +
+                    (*this)(0, 2) * point.z + (*this)(0, 3);
+    const float y = (*this)(1, 0) * point.x +
+                    (*this)(1, 1) * point.y +
+                    (*this)(1, 2) * point.z + (*this)(1, 3);
+    const float z = (*this)(2, 0) * point.x +
+                    (*this)(2, 1) * point.y +
+                    (*this)(2, 2) * point.z + (*this)(2, 3);
+    const float w = (*this)(3, 0) * point.x +
+                    (*this)(3, 1) * point.y +
+                    (*this)(3, 2) * point.z + (*this)(3, 3);
+
+    if (w == 0.0f) {
+        throw std::domain_error(
+            "Cannot transform a point with a homogeneous coordinate of zero.");
+    }
+    return {x / w, y / w, z / w};
+}
+
+Vector3 Matrix4::transformDirection(const Vector3& direction) const {
+    return {
+        (*this)(0, 0) * direction.x +
+            (*this)(0, 1) * direction.y +
+            (*this)(0, 2) * direction.z,
+        (*this)(1, 0) * direction.x +
+            (*this)(1, 1) * direction.y +
+            (*this)(1, 2) * direction.z,
+        (*this)(2, 0) * direction.x +
+            (*this)(2, 1) * direction.y +
+            (*this)(2, 2) * direction.z
+    };
+}

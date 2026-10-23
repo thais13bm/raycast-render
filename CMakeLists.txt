@@ -22,6 +22,7 @@ set(RAYTRACER_SOURCES
     src/Janela.cpp
     src/main.cpp
     src/Material.cpp
+    src/Matrix4.cpp
     src/PointLight.cpp
     src/Ray.cpp
     src/Renderer.cpp
