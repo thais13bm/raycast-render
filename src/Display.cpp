@@ -138,18 +138,19 @@ void showPhongDetails(const Renderer::PhongTrace& trace){
 }
 }
 
-void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& renderer,const char* title)
+void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& renderer,
+                   const char* title,int displayWidth,int displayHeight)
 {
     if(!glfwInit()){
         throw std::runtime_error("Could not initialize GLFW.");
     }
 
     glfwWindowHint(GLFW_RESIZABLE,GLFW_FALSE);
-    const int windowWidth=static_cast<int>(framebuffer.width()*displayScale);
-    const int windowHeight=static_cast<int>(framebuffer.height()*displayScale+toolbarHeight);
+    const int windowWidth=static_cast<int>(displayWidth*displayScale);
+    const int windowHeight=static_cast<int>(displayHeight*displayScale+toolbarHeight);
     Framebuffer previewFramebuffer(
-        std::max(1.0f, framebuffer.width()/3.0f),
-        std::max(1.0f, framebuffer.height()/3.0f));
+        std::max(1.0f, framebuffer.width()/5.0f),
+        std::max(1.0f, framebuffer.height()/5.0f));
     GLFWwindow* window=glfwCreateWindow(windowWidth,windowHeight,title,nullptr,nullptr);
     if(window==nullptr){
         glfwTerminate();

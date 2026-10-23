@@ -10,5 +10,7 @@ public:
         Framebuffer& framebuffer,
         Scene& scene,
         const Renderer& renderer,
-        const char* title);
+        const char* title,
+        int displayWidth,
+        int displayHeight);
 };

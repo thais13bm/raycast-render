@@ -2,6 +2,7 @@
 #include <iostream>
 #include <exception>
 #include <filesystem>
+#include <algorithm>
 
 #include "SceneLoader.h"
 #include "Framebuffer.h"
@@ -41,7 +42,7 @@ static fs::path getDefaultScenePath()
     fs::path projectDirectory = sourceFile.parent_path().parent_path();
 
 
-    return projectDirectory/ "scenes"/ "AP1.txt";
+    return projectDirectory/ "scenes"/ "cubo.txt";
 }
 
 
@@ -53,8 +54,13 @@ int main(int argc, char* argv[])
         // Resolução da imagem
         // -----------------------------------------------------
 
-        constexpr int WIDTH  = 1000;
-        constexpr int HEIGHT = 600;
+        constexpr int WIDTH  = 800;
+        constexpr int HEIGHT = 500;
+        constexpr float FRAMEBUFFER_RESOLUTION_SCALE = (1.0f)/(1.0f);
+        const int framebufferWidth=std::max(
+            1,static_cast<int>(WIDTH*FRAMEBUFFER_RESOLUTION_SCALE));
+        const int framebufferHeight=std::max(
+            1,static_cast<int>(HEIGHT*FRAMEBUFFER_RESOLUTION_SCALE));
 
 
         // -----------------------------------------------------
@@ -116,7 +122,7 @@ int main(int argc, char* argv[])
         // Cria framebuffer
         // -----------------------------------------------------
 
-        Framebuffer framebuffer(WIDTH,HEIGHT);
+        Framebuffer framebuffer(framebufferWidth,framebufferHeight);
 
 
         // -----------------------------------------------------
@@ -131,9 +137,9 @@ int main(int argc, char* argv[])
 
         std::cout
             << "Rendering "
-            << WIDTH
+            << framebufferWidth
             << " x "
-            << HEIGHT
+            << framebufferHeight
             << " pixels...\n";
 
 
@@ -150,7 +156,8 @@ int main(int argc, char* argv[])
         // OpenGL apenas mostra os pixels.
         // -----------------------------------------------------
 
-        Display::show(framebuffer,scene,renderer,"CPU Ray Tracer");
+        Display::show(
+            framebuffer,scene,renderer,"CPU Ray Tracer",WIDTH,HEIGHT);
     }
 
     catch (

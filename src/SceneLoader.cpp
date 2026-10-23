@@ -33,6 +33,50 @@ static bool optionalBoolean(std::istream& input,std::string& pending,bool& hasPe
     return defaultValue;
 }
 
+static void addObjectWithOptionalTransformations(
+    Scene& scene,std::istream& input,std::string& pending,bool& hasPending,
+    std::shared_ptr<Object> object){
+    bool hasTransformations=false;
+    std::string token;
+    while(true){
+        if(hasPending){
+            token=pending;
+            hasPending=false;
+        }else if(!(input>>token)){
+            break;
+        }
+
+        if(!token.empty()&&token[0]=='#'){
+            std::string line;
+            std::getline(input,line);
+            continue;
+        }
+
+        float x,y,z;
+        if(token=="T"){
+            if(!(input>>x>>y>>z))
+                throw std::runtime_error("Transformacao T deve ter tres valores");
+            object->setTranslation(x,y,z);
+        }else if(token=="S"){
+            if(!(input>>x>>y>>z))
+                throw std::runtime_error("Transformacao S deve ter tres valores");
+            object->setScale(x,y,z);
+        }else if(token=="R"){
+            if(!(input>>x>>y>>z))
+                throw std::runtime_error("Transformacao R deve ter tres valores");
+            object->setRotation(x,y,z);
+        }else{
+            pending=token;
+            hasPending=true;
+            break;
+        }
+        hasTransformations=true;
+    }
+
+    if(hasTransformations)object->applyTransformations();
+    scene.objects.push_back(std::move(object));
+}
+
 static int objVertexIndex(const std::string& token,std::size_t vertexCount){
     const std::size_t separator=token.find('/');
     const int index=std::stoi(token.substr(0,separator));
@@ -43,14 +87,14 @@ static int objVertexIndex(const std::string& token,std::size_t vertexCount){
 
 static std::shared_ptr<Mesh> makeUnitCube(const Material& material){
     std::vector<MeshVertex> vertices{
-        {0,{-0.5f,-0.5f,-0.5f}},
-        {1,{ 0.5f,-0.5f,-0.5f}},
-        {2,{ 0.5f,-0.5f, 0.5f}},
-        {3,{-0.5f,-0.5f, 0.5f}},
-        {4,{-0.5f, 0.5f,-0.5f}},
-        {5,{ 0.5f, 0.5f,-0.5f}},
-        {6,{ 0.5f, 0.5f, 0.5f}},
-        {7,{-0.5f, 0.5f, 0.5f}}
+        {0,{0.0f,0.0f,0.0f}},
+        {1,{1.0f,0.0f,0.0f}},
+        {2,{1.0f,0.0f,1.0f}},
+        {3,{0.0f,0.0f,1.0f}},
+        {4,{0.0f,1.0f,0.0f}},
+        {5,{1.0f,1.0f,0.0f}},
+        {6,{1.0f,1.0f,1.0f}},
+        {7,{0.0f,1.0f,1.0f}}
     };
     std::vector<MeshFace> faces{
         {0,{0,1,2}},
@@ -111,7 +155,9 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             auto ka=col(in),kd=col(in),ks=col(in);
             float n;
             in>>n;
-            s.objects.push_back(std::make_shared<Sphere>(c,r,Material(ka,kd,ks,n)));
+            addObjectWithOptionalTransformations(
+                s,in,pending,hasPending,
+                std::make_shared<Sphere>(c,r,Material(ka,kd,ks,n)));
         }else if (t=="cylinder"){
             auto baseCenter=v3(in);
             auto direction=v3(in);
@@ -121,7 +167,9 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             float n;
             in>>n;
             const bool hasCaps=optionalBoolean(in,pending,hasPending,true);
-            s.objects.push_back(std::make_shared<Cylinder>(baseCenter,direction,radius,height,Material(ka,kd,ks,n),hasCaps));
+            addObjectWithOptionalTransformations(
+                s,in,pending,hasPending,
+                std::make_shared<Cylinder>(baseCenter,direction,radius,height,Material(ka,kd,ks,n),hasCaps));
         }else if (t=="cone"){
             auto baseCenter=v3(in);
             auto direction=v3(in);
@@ -131,12 +179,15 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             float n;
             in>>n;
             const bool hasBase=optionalBoolean(in,pending,hasPending,true);
-            s.objects.push_back(std::make_shared<Cone>(baseCenter,direction,radius,height,Material(ka,kd,ks,n),hasBase));
+            addObjectWithOptionalTransformations(
+                s,in,pending,hasPending,
+                std::make_shared<Cone>(baseCenter,direction,radius,height,Material(ka,kd,ks,n),hasBase));
         }else if(t=="cube"){
             auto ka=col(in),kd=col(in),ks=col(in);
             float n;
             in>>n;
-            s.objects.push_back(makeUnitCube(Material(ka,kd,ks,n)));
+            addObjectWithOptionalTransformations(
+                s,in,pending,hasPending,makeUnitCube(Material(ka,kd,ks,n)));
         }else if(t=="mesh"){
             std::vector<MeshVertex> vertices;
             std::vector<MeshFace> faces;
@@ -166,7 +217,9 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             auto ka=col(in),kd=col(in),ks=col(in);
             float n;
             in>>n;
-            s.objects.push_back(std::make_shared<Mesh>(std::move(vertices),std::move(faces),Material(ka,kd,ks,n)));
+            addObjectWithOptionalTransformations(
+                s,in,pending,hasPending,
+                std::make_shared<Mesh>(std::move(vertices),std::move(faces),Material(ka,kd,ks,n)));
         }else if (t=="plane"){
             auto point=v3(in);
             auto normal=v3(in);
@@ -189,5 +242,7 @@ Scene SceneLoader::loadFromFile(const std::string&f){
                     hasPending=true;
                 }
             }
-            s.objects.push_back(std::make_shared<Plane>(point,normal,Material(ka,kd,ks,n),texture));
+            addObjectWithOptionalTransformations(
+                s,in,pending,hasPending,
+                std::make_shared<Plane>(point,normal,Material(ka,kd,ks,n),texture));
         }else throw std::runtime_error("Token desconhecido: "+t);}return s;}

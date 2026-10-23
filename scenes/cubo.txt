@@ -1,8 +1,6 @@
-# Cubo, aresta 40 cm, rotacionado 25 graus em torno do eixo y
-
 camera
-0 35 66.7
-0 -10 -86.7
+400 300 450
+125 50 75
 0 1 0
 45
 
@@ -15,36 +13,39 @@ ambient
 background
 0.03 0.03 0.03
 
+# Luz principal: frente, acima e à esquerda
 light
--60 73.3 26.7
+-100 250 250
 0.9 0.9 0.9
 
+
+
 cube
+0.05 0.15 0.8
+0.05 0.15 0.8
+0.05 0.15 0.8
+32
 T 0 95 0
 S 250 5 150
 R 0 0 0
+
+cube
 0.05 0.15 0.8
 0.05 0.15 0.8
 0.05 0.15 0.8
 32
-
-cube
 T 0 0 0
 S 5 95 150
 R 0 0 0
+
+cube
 0.05 0.15 0.8
 0.05 0.15 0.8
 0.05 0.15 0.8
 32
-
-cube
 T 245 0 0
 S 5 95 150
 R 0 0 0
-0.05 0.15 0.8
-0.05 0.15 0.8
-0.05 0.15 0.8
-32
 
 
 # Chao branco
