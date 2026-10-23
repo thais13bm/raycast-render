@@ -8,7 +8,7 @@ Sphere::Sphere(const Vector3&c,float r,const Material&m):center_(c),radius_(r),m
 void Sphere::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
                                  const Matrix4& scale){
     const float uniformScale=requireUniformPositiveScale(scale);
-    center_=Matrix4::transformPoint(center_,translation,rotation,scale);
+    center_= translation.multiplyPoint(center_);
     radius_*=uniformScale;
 }
 

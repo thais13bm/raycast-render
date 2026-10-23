@@ -15,6 +15,7 @@ protected:
                                     const Matrix4& rotation,
                                     const Matrix4& scale)=0;
     static float requireUniformPositiveScale(const Matrix4& scale);
+    static float requireUniformPositiveRadialScale(const Matrix4& scale);
 
 public:
     virtual ~Object();

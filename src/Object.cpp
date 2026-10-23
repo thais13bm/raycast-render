@@ -15,6 +15,16 @@ float Object::requireUniformPositiveScale(const Matrix4& scale){
     return x;
 }
 
+float Object::requireUniformPositiveRadialScale(const Matrix4& scale){
+    const float x=scale(0,0),y=scale(1,1),z=scale(2,2);
+    constexpr float epsilon=1.0e-6f;
+    if(x<=0.0f||y<=0.0f||z<=0.0f||std::abs(x-z)>epsilon){
+        throw std::invalid_argument(
+            "This parametric object requires equal positive X and Z scales.");
+    }
+    return x;
+}
+
 std::string Object::debugDescription()const{
     return "Objeto";
 }

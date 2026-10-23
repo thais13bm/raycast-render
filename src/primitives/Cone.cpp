@@ -46,11 +46,11 @@ Cone::Cone(const Vector3& baseCenter,const Vector3& direction,float radius,float
 
 void Cone::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
                                const Matrix4& scale){
-    const float uniformScale=requireUniformPositiveScale(scale);
-    baseCenter_=Matrix4::transformPoint(baseCenter_,translation,rotation,scale);
+    const float radialScale=requireUniformPositiveRadialScale(scale);
+    baseCenter_= translation.multiplyPoint(baseCenter_);
     axis_=rotation.transformDirection(axis_).normalized();
-    radius_*=uniformScale;
-    height_*=uniformScale;
+    radius_*=radialScale;
+    height_*=scale(1,1);
 }
 
 std::string Cone::debugDescription()const{
