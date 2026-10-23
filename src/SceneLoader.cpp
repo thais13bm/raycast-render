@@ -7,6 +7,7 @@
 #include "Texture.h"
 #include <fstream>
 #include <filesystem>
+#include <memory>
 #include <stdexcept>
 #include <utility>
 
@@ -38,6 +39,34 @@ static int objVertexIndex(const std::string& token,std::size_t vertexCount){
     if(index==0)throw std::runtime_error("Indice de vertice OBJ nao pode ser zero");
     if(index>0)return index-1;
     return static_cast<int>(vertexCount)+index;
+}
+
+static std::shared_ptr<Mesh> makeUnitCube(const Material& material){
+    std::vector<MeshVertex> vertices{
+        {0,{-0.5f,-0.5f,-0.5f}},
+        {1,{ 0.5f,-0.5f,-0.5f}},
+        {2,{ 0.5f,-0.5f, 0.5f}},
+        {3,{-0.5f,-0.5f, 0.5f}},
+        {4,{-0.5f, 0.5f,-0.5f}},
+        {5,{ 0.5f, 0.5f,-0.5f}},
+        {6,{ 0.5f, 0.5f, 0.5f}},
+        {7,{-0.5f, 0.5f, 0.5f}}
+    };
+    std::vector<MeshFace> faces{
+        {0,{0,1,2}},
+        {1,{0,2,3}},
+        {2,{4,6,5}},
+        {3,{4,7,6}},
+        {4,{0,5,1}},
+        {5,{0,4,5}},
+        {6,{1,6,2}},
+        {7,{1,5,6}},
+        {8,{2,7,3}},
+        {9,{2,6,7}},
+        {10,{3,4,0}},
+        {11,{3,7,4}}
+    };
+    return std::make_shared<Mesh>(std::move(vertices),std::move(faces),material);
 }
 
 Scene SceneLoader::loadFromFile(const std::string&f){
@@ -103,6 +132,11 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             in>>n;
             const bool hasBase=optionalBoolean(in,pending,hasPending,true);
             s.objects.push_back(std::make_shared<Cone>(baseCenter,direction,radius,height,Material(ka,kd,ks,n),hasBase));
+        }else if(t=="cube"){
+            auto ka=col(in),kd=col(in),ks=col(in);
+            float n;
+            in>>n;
+            s.objects.push_back(makeUnitCube(Material(ka,kd,ks,n)));
         }else if(t=="mesh"){
             std::vector<MeshVertex> vertices;
             std::vector<MeshFace> faces;
