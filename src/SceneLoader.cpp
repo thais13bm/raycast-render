@@ -7,9 +7,15 @@
 #include "Texture.h"
 #include <fstream>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <stdexcept>
 #include <utility>
+
+struct Transformation{
+    char type;
+    Vector3 values;
+};
 
 static Vector3 v3(std::istream&i){
     float x,y,z;
@@ -33,10 +39,9 @@ static bool optionalBoolean(std::istream& input,std::string& pending,bool& hasPe
     return defaultValue;
 }
 
-static void addObjectWithOptionalTransformations(
-    Scene& scene,std::istream& input,std::string& pending,bool& hasPending,
-    std::shared_ptr<Object> object){
-    bool hasTransformations=false;
+static std::vector<Transformation> readOptionalTransformations(
+    std::istream& input,std::string& pending,bool& hasPending){
+    std::vector<Transformation> transformations;
     std::string token;
     while(true){
         if(hasPending){
@@ -52,33 +57,75 @@ static void addObjectWithOptionalTransformations(
             continue;
         }
 
-        float x,y,z;
-        if(token=="T"){
-            if(!(input>>x>>y>>z))
-                throw std::runtime_error("Transformacao T deve ter tres valores");
-            object->setTranslation(x,y,z);
-        }else if(token=="S"){
-            if(!(input>>x>>y>>z))
-                throw std::runtime_error("Transformacao S deve ter tres valores");
-            object->setScale(x,y,z);
-        }else if(token=="R"){
-            if(!(input>>x>>y>>z))
-                throw std::runtime_error("Transformacao R deve ter tres valores");
-            object->setRotation(x,y,z);
-        }else if(token=="H"){
-            if(!(input>>x>>y>>z))
-                throw std::runtime_error("Transformacao H deve ter tres valores");
-            object->setShear(x,y,z);
-        }else{
+        char type;
+        if(token=="T")type='T';
+        else if(token=="S")type='S';
+        else if(token=="R")type='R';
+        else if(token=="H")type='H';
+        else{
             pending=token;
             hasPending=true;
             break;
         }
-        hasTransformations=true;
-    }
 
-    if(hasTransformations)object->applyTransformations();
-    scene.objects.push_back(std::move(object));
+        float x,y,z;
+        if(!(input>>x>>y>>z))
+            throw std::runtime_error(std::string("Transformacao ")+type+" deve ter tres valores");
+        transformations.push_back({type,{x,y,z}});
+    }
+    return transformations;
+}
+
+static void applyTransformations(
+    Object& object,const std::vector<Transformation>& transformations){
+    for(const Transformation& transformation:transformations){
+        const Vector3& values=transformation.values;
+        if(transformation.type=='T'){
+            object.setTranslation(values.x,values.y,values.z);
+        }else if(transformation.type=='S'){
+            object.setScale(values.x,values.y,values.z);
+        }else if(transformation.type=='R'){
+            object.setRotation(values.x,values.y,values.z);
+        }else if(transformation.type=='H'){
+            object.setShear(values.x,values.y,values.z);
+        }
+    }
+    if(!transformations.empty())object.applyTransformations();
+}
+
+static void addObjectWithOptionalTransformations(
+    std::vector<std::shared_ptr<Object>>& objects,std::istream& input,
+    std::string& pending,bool& hasPending,std::shared_ptr<Object> object){
+    const std::vector<Transformation> transformations=
+        readOptionalTransformations(input,pending,hasPending);
+    applyTransformations(*object,transformations);
+    objects.push_back(std::move(object));
+}
+
+static std::string readRequiredName(std::istream& input,const std::string& context){
+    std::string name;
+    while(input>>name){
+        if(!name.empty()&&name[0]=='#'){
+            std::string line;
+            std::getline(input,line);
+            continue;
+        }
+        return name;
+    }
+    throw std::runtime_error("Nome ausente apos "+context);
+}
+
+static void addCustomInstance(
+    std::vector<std::shared_ptr<Object>>& objects,
+    const std::vector<std::shared_ptr<Object>>& definition,
+    std::istream& input,std::string& pending,bool& hasPending){
+    const std::vector<Transformation> transformations=
+        readOptionalTransformations(input,pending,hasPending);
+    for(const std::shared_ptr<Object>& original:definition){
+        std::shared_ptr<Object> instance=original->clone();
+        applyTransformations(*instance,transformations);
+        objects.push_back(std::move(instance));
+    }
 }
 
 static int objVertexIndex(const std::string& token,std::size_t vertexCount){
@@ -124,6 +171,9 @@ Scene SceneLoader::loadFromFile(const std::string&f){
     std::string t;
     std::string pending;
     bool hasPending=false;
+    std::map<std::string,std::vector<std::shared_ptr<Object>>> customDefinitions;
+    std::string activeCustom;
+    std::vector<std::shared_ptr<Object>>* destination=&s.objects;
     const std::filesystem::path sceneDirectory=std::filesystem::path(f).parent_path();
     while(hasPending || in>>t){
         if(hasPending){
@@ -135,24 +185,39 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             std::getline(in,line);
             continue;
         }
-        
-        if(t=="camera"){
+
+        if(t=="custom"){
+            if(!activeCustom.empty())
+                throw std::runtime_error("Definicoes custom nao podem ser aninhadas");
+            const std::string name=readRequiredName(in,"custom");
+            const auto inserted=customDefinitions.emplace(
+                name,std::vector<std::shared_ptr<Object>>{});
+            if(!inserted.second)
+                throw std::runtime_error("Definicao custom duplicada: "+name);
+            activeCustom=name;
+            destination=&inserted.first->second;
+        }else if(t=="endcustom"){
+            if(activeCustom.empty())
+                throw std::runtime_error("endcustom sem custom correspondente");
+            activeCustom.clear();
+            destination=&s.objects;
+        }else if(activeCustom.empty()&&t=="camera"){
             auto  e=v3(in),l=v3(in),u=v3(in);
             float fov;
             in>>fov;
             s.camera = Camera(e,l,u,fov);
-        }
-        else if(t=="janela"){
+        }else if(activeCustom.empty()&&t=="janela"){
             auto  j=v3(in);
             s.janela = Janela(j);
-        }
-        else if (t=="ambient")    s.ambientLight = col(in);
-        else if (t=="background") s.background   = col(in);
-        else if (t=="light"){
+        }else if(activeCustom.empty()&&t=="ambient"){
+            s.ambientLight=col(in);
+        }else if(activeCustom.empty()&&t=="background"){
+            s.background=col(in);
+        }else if(activeCustom.empty()&&t=="light"){
             auto p=v3(in);
             auto c=col(in);
             s.lights.emplace_back(p,c);
-        }else if (t=="sphere"){
+        }else if(t=="sphere"){
             auto c=v3(in);
             float r;
             in>>r;
@@ -160,9 +225,9 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             float n;
             in>>n;
             addObjectWithOptionalTransformations(
-                s,in,pending,hasPending,
+                *destination,in,pending,hasPending,
                 std::make_shared<Sphere>(c,r,Material(ka,kd,ks,n)));
-        }else if (t=="cylinder"){
+        }else if(t=="cylinder"){
             auto baseCenter=v3(in);
             auto direction=v3(in);
             float radius,height;
@@ -172,9 +237,9 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             in>>n;
             const bool hasCaps=optionalBoolean(in,pending,hasPending,true);
             addObjectWithOptionalTransformations(
-                s,in,pending,hasPending,
+                *destination,in,pending,hasPending,
                 std::make_shared<Cylinder>(baseCenter,direction,radius,height,Material(ka,kd,ks,n),hasCaps));
-        }else if (t=="cone"){
+        }else if(t=="cone"){
             auto baseCenter=v3(in);
             auto direction=v3(in);
             float radius,height;
@@ -184,14 +249,14 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             in>>n;
             const bool hasBase=optionalBoolean(in,pending,hasPending,true);
             addObjectWithOptionalTransformations(
-                s,in,pending,hasPending,
+                *destination,in,pending,hasPending,
                 std::make_shared<Cone>(baseCenter,direction,radius,height,Material(ka,kd,ks,n),hasBase));
         }else if(t=="cube"){
             auto ka=col(in),kd=col(in),ks=col(in);
             float n;
             in>>n;
             addObjectWithOptionalTransformations(
-                s,in,pending,hasPending,makeUnitCube(Material(ka,kd,ks,n)));
+                *destination,in,pending,hasPending,makeUnitCube(Material(ka,kd,ks,n)));
         }else if(t=="mesh"){
             std::vector<MeshVertex> vertices;
             std::vector<MeshFace> faces;
@@ -222,9 +287,9 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             float n;
             in>>n;
             addObjectWithOptionalTransformations(
-                s,in,pending,hasPending,
+                *destination,in,pending,hasPending,
                 std::make_shared<Mesh>(std::move(vertices),std::move(faces),Material(ka,kd,ks,n)));
-        }else if (t=="plane"){
+        }else if(t=="plane"){
             auto point=v3(in);
             auto normal=v3(in);
             auto ka=col(in),kd=col(in),ks=col(in);
@@ -247,6 +312,19 @@ Scene SceneLoader::loadFromFile(const std::string&f){
                 }
             }
             addObjectWithOptionalTransformations(
-                s,in,pending,hasPending,
+                *destination,in,pending,hasPending,
                 std::make_shared<Plane>(point,normal,Material(ka,kd,ks,n),texture));
-        }else throw std::runtime_error("Token desconhecido: "+t);}return s;}
+        }else{
+            const auto custom=customDefinitions.find(t);
+            if(custom!=customDefinitions.end()){
+                addCustomInstance(
+                    *destination,custom->second,in,pending,hasPending);
+            }else{
+                throw std::runtime_error("Token desconhecido: "+t);
+            }
+        }
+    }
+    if(!activeCustom.empty())
+        throw std::runtime_error("Definicao custom sem endcustom: "+activeCustom);
+    return s;
+}

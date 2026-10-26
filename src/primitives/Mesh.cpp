@@ -80,6 +80,10 @@ Mesh::Mesh(std::vector<MeshVertex> vertices,std::vector<MeshFace> faces,const Ma
     edges_=buildEdges(faces_);
 }
 
+std::shared_ptr<Object> Mesh::clone()const{
+    return std::make_shared<Mesh>(*this);
+}
+
 bool Mesh::supportsShear()const{
     return true;
 }

@@ -24,6 +24,10 @@ Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material
 Plane::Plane(const Vector3& first,const Vector3& second,const Vector3& third):
     Plane(first,normalFromPoints(first,second,third),Material()){}
 
+std::shared_ptr<Object> Plane::clone()const{
+    return std::make_shared<Plane>(*this);
+}
+
 void Plane::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
                                 const Matrix4& scale){
     const float scaleX=scale(0,0),scaleY=scale(1,1),scaleZ=scale(2,2);

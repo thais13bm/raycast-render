@@ -13,6 +13,7 @@ class Cylinder: public Object{
 public:
     Cylinder(const Vector3&,const Vector3&,float,float,bool hasCaps=true);
     Cylinder(const Vector3&,const Vector3&,float,float,const Material&,bool hasCaps=true);
+    std::shared_ptr<Object> clone()const override;
     bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const override;
     std::string debugDescription()const override;
 };

@@ -35,6 +35,7 @@ class Mesh: public Object{
 public:
     Mesh(std::vector<MeshVertex>,std::vector<MeshFace>);
     Mesh(std::vector<MeshVertex>,std::vector<MeshFace>,const Material&);
+    std::shared_ptr<Object> clone()const override;
     bool supportsShear()const override;
     bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const override;
     std::string debugDescription()const override;

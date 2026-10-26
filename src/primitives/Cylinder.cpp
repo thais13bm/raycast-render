@@ -51,6 +51,10 @@ Cylinder::Cylinder(const Vector3& baseCenter,const Vector3& direction,float radi
     if(radius<=0||height<=0)throw std::invalid_argument("O raio e a altura do cilindro devem ser positivos");
 }
 
+std::shared_ptr<Object> Cylinder::clone()const{
+    return std::make_shared<Cylinder>(*this);
+}
+
 void Cylinder::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
                                    const Matrix4& scale){
     const float radialScale=requireUniformPositiveRadialScale(scale);

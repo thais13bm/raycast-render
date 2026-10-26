@@ -2,6 +2,7 @@
 #include "Matrix4.h"
 #include "Ray.h"
 #include "HitRecord.h"
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -21,6 +22,7 @@ protected:
 
 public:
     virtual ~Object();
+    virtual std::shared_ptr<Object> clone()const=0;
     virtual bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const=0;
     virtual std::string debugDescription()const;
 

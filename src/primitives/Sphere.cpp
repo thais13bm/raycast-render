@@ -5,6 +5,10 @@
 
 Sphere::Sphere(const Vector3&c,float r,const Material&m):center_(c),radius_(r),material_(m){}
 
+std::shared_ptr<Object> Sphere::clone()const{
+    return std::make_shared<Sphere>(*this);
+}
+
 void Sphere::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
                                  const Matrix4& scale){
     const float uniformScale=requireUniformPositiveScale(scale);

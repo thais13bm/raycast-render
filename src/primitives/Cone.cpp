@@ -44,6 +44,10 @@ Cone::Cone(const Vector3& baseCenter,const Vector3& direction,float radius,float
     if(radius<=0||height<=0)throw std::invalid_argument("O raio e a altura do cone devem ser positivos");
 }
 
+std::shared_ptr<Object> Cone::clone()const{
+    return std::make_shared<Cone>(*this);
+}
+
 void Cone::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
                                const Matrix4& scale){
     const float radialScale=requireUniformPositiveRadialScale(scale);
