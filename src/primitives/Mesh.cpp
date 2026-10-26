@@ -80,11 +80,15 @@ Mesh::Mesh(std::vector<MeshVertex> vertices,std::vector<MeshFace> faces,const Ma
     edges_=buildEdges(faces_);
 }
 
+bool Mesh::supportsShear()const{
+    return true;
+}
+
 void Mesh::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
                                const Matrix4& scale){
     for(auto& vertex:vertices_){
         vertex.position=Matrix4::transformPoint(
-            vertex.position,translation,rotation,scale);
+            vertex.position,translation,rotation,shearMatrix(),scale);
     }
 }
 

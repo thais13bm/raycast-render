@@ -65,6 +65,10 @@ static void addObjectWithOptionalTransformations(
             if(!(input>>x>>y>>z))
                 throw std::runtime_error("Transformacao R deve ter tres valores");
             object->setRotation(x,y,z);
+        }else if(token=="H"){
+            if(!(input>>x>>y>>z))
+                throw std::runtime_error("Transformacao H deve ter tres valores");
+            object->setShear(x,y,z);
         }else{
             pending=token;
             hasPending=true;

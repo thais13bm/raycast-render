@@ -28,7 +28,13 @@ public:
 
     Matrix4 operator*(const Matrix4& other) const;
 
-    // Applies T * R * S to a point.
+    // Applies T * R * H * S to a point.
+    static Vector3 transformPoint(const Vector3& point,
+                                  const Matrix4& translation,
+                                  const Matrix4& rotation,
+                                  const Matrix4& shear,
+                                  const Matrix4& scale);
+    // Applies T * R * S to a point without shear.
     static Vector3 transformPoint(const Vector3& point,
                                   const Matrix4& translation,
                                   const Matrix4& rotation,

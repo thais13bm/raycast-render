@@ -41,9 +41,25 @@ void Object::setRotation(float x,float y,float z){
     rotationMatrix_=Matrix4::rotationXYZ({x,y,z});
 }
 
+void Object::setShear(float x,float y,float z){
+    if(!supportsShear())
+        throw std::logic_error(
+            "Shear transformations are only supported for meshes.");
+    shearMatrix_=Matrix4::shearZ(z)*Matrix4::shearY(y)*Matrix4::shearX(x);
+}
+
+bool Object::supportsShear()const{
+    return false;
+}
+
+const Matrix4& Object::shearMatrix()const{
+    return shearMatrix_;
+}
+
 void Object::applyTransformations(){
     transformAttributes(translationMatrix_,rotationMatrix_,scaleMatrix_);
     translationMatrix_=Matrix4();
     scaleMatrix_=Matrix4();
     rotationMatrix_=Matrix4();
+    shearMatrix_=Matrix4();
 }

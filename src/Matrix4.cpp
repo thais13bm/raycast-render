@@ -204,8 +204,16 @@ Matrix4 Matrix4::operator*(const Matrix4& other) const {
 Vector3 Matrix4::transformPoint(const Vector3& point,
                                const Matrix4& translation,
                                const Matrix4& rotation,
+                               const Matrix4& shear,
                                const Matrix4& scale) {
-    return (translation * rotation * scale).multiplyPoint(point);
+    return (translation * rotation * shear * scale).multiplyPoint(point);
+}
+
+Vector3 Matrix4::transformPoint(const Vector3& point,
+                               const Matrix4& translation,
+                               const Matrix4& rotation,
+                               const Matrix4& scale) {
+    return transformPoint(point,translation,rotation,Matrix4(),scale);
 }
 
 Vector3 Matrix4::multiplyPoint(const Vector3& point) const {

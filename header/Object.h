@@ -9,11 +9,13 @@ class Object{
     Matrix4 translationMatrix_;
     Matrix4 scaleMatrix_;
     Matrix4 rotationMatrix_;
+    Matrix4 shearMatrix_;
 
 protected:
     virtual void transformAttributes(const Matrix4& translation,
                                     const Matrix4& rotation,
                                     const Matrix4& scale)=0;
+    const Matrix4& shearMatrix()const;
     static float requireUniformPositiveScale(const Matrix4& scale);
     static float requireUniformPositiveRadialScale(const Matrix4& scale);
 
@@ -25,6 +27,9 @@ public:
     void setTranslation(float x,float y,float z);
     void setScale(float x,float y,float z);
     void setRotation(float x,float y,float z);
-    // Bakes the pending TRS matrices into the object's geometric attributes.
+    // Applies X, then Y, then Z shear angles; supported only by meshes.
+    void setShear(float x,float y,float z);
+    virtual bool supportsShear()const;
+    // Bakes the pending transform matrices into the object's geometry.
     void applyTransformations();
 };

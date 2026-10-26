@@ -1,0 +1,50 @@
+camera
+400 300 700
+125 50 75
+0 1 0
+45
+
+janela
+86.7 73.3 -26.7
+
+ambient
+0.25 0.25 0.25
+
+background
+0.03 0.03 0.03
+
+# Luz principal: frente, acima e à esquerda
+light
+-100 250 250
+0.9 0.9 0.9
+
+
+
+cube
+0.05 0.15 0.8
+0.05 0.15 0.8
+0.05 0.15 0.8
+32
+T 0 0 0
+S 250 250 150
+R 0 0 0
+H 120 0 0
+
+
+# Chao branco
+plane
+0 -34 0
+0 1 0
+1 1 1
+1 1 1
+1 1 1
+32
+
+# Parede de fundo branca
+plane
+0 0 -133.3
+0 0 1
+1 1 1
+1 1 1
+1 1 1
+32
