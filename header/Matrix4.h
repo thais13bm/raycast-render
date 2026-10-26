@@ -15,6 +15,10 @@ public:
     static Matrix4 rotationX(float degrees);
     static Matrix4 rotationY(float degrees);
     static Matrix4 rotationZ(float degrees);
+    // Applies x += y*tan(angle), y += z*tan(angle), and z += x*tan(angle).
+    static Matrix4 shearX(float degrees);
+    static Matrix4 shearY(float degrees);
+    static Matrix4 shearZ(float degrees);
     // Applies X, then Y, then Z to column vectors.
     static Matrix4 rotationXYZ(const Vector3& degrees);
     static Matrix4 rotationFromTo(const Vector3& from, const Vector3& to);

@@ -84,6 +84,33 @@ Matrix4 Matrix4::rotationZ(float degrees) {
     return result;
 }
 
+Matrix4 Matrix4::shearX(float degrees) {
+    if (!std::isfinite(degrees)) {
+        throw std::invalid_argument("Shear angle must be finite.");
+    }
+    Matrix4 result;
+    result(0, 1) = std::tan(degrees * degreesToRadians);
+    return result;
+}
+
+Matrix4 Matrix4::shearY(float degrees) {
+    if (!std::isfinite(degrees)) {
+        throw std::invalid_argument("Shear angle must be finite.");
+    }
+    Matrix4 result;
+    result(1, 2) = std::tan(degrees * degreesToRadians);
+    return result;
+}
+
+Matrix4 Matrix4::shearZ(float degrees) {
+    if (!std::isfinite(degrees)) {
+        throw std::invalid_argument("Shear angle must be finite.");
+    }
+    Matrix4 result;
+    result(2, 0) = std::tan(degrees * degreesToRadians);
+    return result;
+}
+
 Matrix4 Matrix4::rotationXYZ(const Vector3& degrees) {
     return rotationZ(degrees.z) * rotationY(degrees.y) *
            rotationX(degrees.x);
