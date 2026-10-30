@@ -66,13 +66,13 @@ endcustom
 
 
 portico
-T 260 0 300
+T -375 0 375
 S 1 1 1
 R 0 90 0
 H 0 0 0
 
 portico
-T -60 0 300
+T 625 0 375
 S 1 1 1
 R 0 90 0
 H 0 0 0
