@@ -63,8 +63,12 @@ Color Renderer::shade(const Scene&s, const Ray& r, const HitRecord& h)const{
 }
 
 Color Renderer::evaluatePhong(const Scene&s,const Ray&r,const HitRecord&h,PhongTrace* trace)const{
-    const Material&m = *h.material;
-    const Color albedo=h.texture?sampleTexture(*h.texture,h.u,h.v):m.kd;
+    const bool selected=s.selectedObjectIndex&&
+        *s.selectedObjectIndex<s.objects.size()&&
+        h.object==s.objects[*s.selectedObjectIndex].get();
+    const Material&m=selected?s.selectionMaterial:*h.material;
+    const Color albedo=!selected&&h.texture
+        ?sampleTexture(*h.texture,h.u,h.v):m.kd;
     const Vector3 N=h.normal.normalized();
     const Vector3 V=(-r.direction).normalized();
     Color out=m.ka*s.ambientLight;

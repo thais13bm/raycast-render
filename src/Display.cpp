@@ -211,6 +211,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     bool copyCalculatorContents=false;
     bool draggingCamera=false;
     bool previewActive=false;
+    bool previousLeftButtonDown=false;
     double previousCursorX=0.0;
     double previousCursorY=0.0;
     std::string inputError;
@@ -227,8 +228,22 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         double cursorY=0.0;
         glfwGetCursorPos(window,&cursorX,&cursorY);
         const bool rightButtonDown=glfwGetMouseButton(window,GLFW_MOUSE_BUTTON_RIGHT)==GLFW_PRESS;
+        const bool leftButtonDown=glfwGetMouseButton(window,GLFW_MOUSE_BUTTON_LEFT)==GLFW_PRESS;
         const bool cursorOverImage=cursorY>=toolbarHeight&&cursorY<logicalWindowHeight;
         const bool mouseCaptured=ImGui::GetIO().WantCaptureMouse;
+        if(leftButtonDown&&!previousLeftButtonDown&&!rightButtonDown&&
+           cursorOverImage&&!mouseCaptured&&cursorX>=0.0&&cursorX<logicalWindowWidth){
+            const int pixelX=static_cast<int>(
+                cursorX*framebuffer.width()/logicalWindowWidth);
+            const int pixelY=static_cast<int>(
+                (cursorY-toolbarHeight)*framebuffer.height()/
+                (logicalWindowHeight-toolbarHeight));
+            callbacks.pickObject(pixelX,pixelY,framebuffer.width(),framebuffer.height());
+            callbacks.render(framebuffer);
+            previewActive=false;
+        }
+        previousLeftButtonDown=leftButtonDown;
+
         if(!rightButtonDown){
             if(draggingCamera&&previewActive){
                 callbacks.render(framebuffer);

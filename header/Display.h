@@ -10,6 +10,7 @@ public:
     struct Callbacks {
         std::function<void(float, float, Framebuffer&)> orbitCamera;
         std::function<void(Framebuffer&)> render;
+        std::function<void(int, int, int, int)> pickObject;
         std::function<Vector3()> cameraEye;
         std::function<Renderer::IntersectionTrace(const Ray&)> traceClosestHit;
         std::function<Renderer::PhongTrace(const Ray&, const HitRecord&)> tracePhong;

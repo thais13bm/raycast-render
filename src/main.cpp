@@ -42,7 +42,7 @@ static fs::path getDefaultScenePath()
     fs::path projectDirectory = sourceFile.parent_path().parent_path();
 
 
-    return projectDirectory/ "scenes"/ "tarefa_06.txt";
+    return projectDirectory/ "scenes"/ "tarefa_05.txt";
 }
 
 
@@ -158,6 +158,21 @@ int main(int argc, char* argv[])
             },
             [&scene, &renderer](Framebuffer& target) {
                 renderer.render(scene, target);
+            },
+            [&scene, &renderer](int pixelX, int pixelY, int width, int height) {
+                const Ray ray=scene.camera.generateRay(pixelX,pixelY,width,height);
+                const Renderer::IntersectionTrace trace=
+                    renderer.traceClosestHit(scene,ray);
+                scene.selectedObjectIndex.reset();
+                if(!trace.found){
+                    return;
+                }
+                for(std::size_t index=0;index<scene.objects.size();++index){
+                    if(scene.objects[index].get()==trace.closestHit.object){
+                        scene.selectedObjectIndex=index;
+                        return;
+                    }
+                }
             },
             [&scene]() {
                 return scene.camera.getEye();
