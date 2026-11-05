@@ -175,6 +175,11 @@ int main(int argc, char* argv[])
                 }
             },
             [&scene]() {
+                const bool hadSelection=scene.selectedObjectIndex.has_value();
+                scene.selectedObjectIndex.reset();
+                return hadSelection;
+            },
+            [&scene]() {
                 return scene.camera.getEye();
             },
             [&scene, &renderer](const Ray& ray) {

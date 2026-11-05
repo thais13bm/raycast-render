@@ -212,6 +212,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     bool draggingCamera=false;
     bool previewActive=false;
     bool previousLeftButtonDown=false;
+    bool previousEscapeDown=false;
     double previousCursorX=0.0;
     double previousCursorY=0.0;
     std::string inputError;
@@ -403,9 +404,16 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         ImGui::Render();
         ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());
 
-        if(glfwGetKey(window,GLFW_KEY_ESCAPE)==GLFW_PRESS&&!io.WantCaptureKeyboard){
-            glfwSetWindowShouldClose(window,GLFW_TRUE);
+        const bool escapeDown=glfwGetKey(window,GLFW_KEY_ESCAPE)==GLFW_PRESS;
+        if(escapeDown&&!previousEscapeDown&&!io.WantCaptureKeyboard){
+            if(callbacks.deselectObject()){
+                callbacks.render(framebuffer);
+                previewActive=false;
+            }else{
+                glfwSetWindowShouldClose(window,GLFW_TRUE);
+            }
         }
+        previousEscapeDown=escapeDown;
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
