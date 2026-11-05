@@ -18,5 +18,7 @@ public:
     std::vector<PointLight> lights;
     std::optional<std::size_t> selectedObjectIndex;
     Material selectionMaterial{
-        Color(.3f,.3f,.3f), Color(.72f,.72f,.72f), Color(.2f,.2f,.2f), 16.f};
+Color(0.7f, 0.7f, 0.7f),
+Color(0.95f, 0.95f, 0.95f),
+Color(0.6f, 0.6f, 0.6f), 16.f};
 };
