@@ -21,6 +21,7 @@ public:
     static Matrix4 shearZ(float degrees);
     // Applies X, then Y, then Z to column vectors.
     static Matrix4 rotationXYZ(const Vector3& degrees);
+    static Matrix4 rotationAroundAxis(const Ray& axis, float degrees);
     static Matrix4 rotationFromTo(const Vector3& from, const Vector3& to);
 
     float& operator()(std::size_t row, std::size_t column);

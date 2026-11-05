@@ -1,7 +1,9 @@
 #include "Matrix4.h"
+#include "Ray.h"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+
 
 namespace {
 constexpr float pi = 3.14159265358979323846f;
@@ -114,6 +116,51 @@ Matrix4 Matrix4::shearZ(float degrees) {
 Matrix4 Matrix4::rotationXYZ(const Vector3& degrees) {
     return rotationZ(degrees.z) * rotationY(degrees.y) *
            rotationX(degrees.x);
+}
+
+Matrix4 Matrix4::rotationAroundAxis(const Ray& axis, float degrees) {
+    const float length = std::hypot(
+        axis.direction.x, axis.direction.y, axis.direction.z);
+    if (!std::isfinite(length) || length < 1.0e-8f) {
+        throw std::invalid_argument("Axis direction must be finite and non-zero.");
+    }
+
+    const Vector3 k = axis.direction / length;
+
+    Vector3 reference;
+    if (std::abs(k.x) <= std::abs(k.y) &&
+        std::abs(k.x) <= std::abs(k.z)) {
+        reference = {1.0f, 0.0f, 0.0f};
+    } else if (std::abs(k.y) <= std::abs(k.z)) {
+        reference = {0.0f, 1.0f, 0.0f};
+    } else {
+        reference = {0.0f, 0.0f, 1.0f};
+    }
+
+    const Vector3 i = reference.cross(k).normalized();
+    const Vector3 j = k.cross(i).normalized();
+
+    const Matrix4 worldToCamera(std::array<float, 16>{
+        i.x, i.y, i.z, 0.0f,
+        j.x, j.y, j.z, 0.0f,
+        k.x, k.y, k.z, 0.0f,
+        0.0f, 0.0f, 0.0f, 1.0f
+    });
+
+    const Matrix4 cameraToWorld(std::array<float, 16>{
+        i.x, j.x, k.x, 0.0f,
+        i.y, j.y, k.y, 0.0f,
+        i.z, j.z, k.z, 0.0f,
+        0.0f, 0.0f, 0.0f, 1.0f
+    });
+
+    const Matrix4 toOrigin = translation(
+        -axis.origin.x, -axis.origin.y, -axis.origin.z);
+    const Matrix4 fromOrigin = translation(
+        axis.origin.x, axis.origin.y, axis.origin.z);
+
+    return fromOrigin * cameraToWorld * rotationZ(degrees) *
+           worldToCamera * toOrigin;
 }
 
 Matrix4 Matrix4::rotationFromTo(const Vector3& from, const Vector3& to) {
