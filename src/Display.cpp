@@ -138,7 +138,7 @@ void showPhongDetails(const Renderer::PhongTrace& trace){
 }
 }
 
-void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& renderer,
+void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                    const char* title,int displayWidth,int displayHeight)
 {
     if(!glfwInit()){
@@ -231,7 +231,7 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
         const bool mouseCaptured=ImGui::GetIO().WantCaptureMouse;
         if(!rightButtonDown){
             if(draggingCamera&&previewActive){
-                renderer.render(scene,framebuffer);
+                callbacks.render(framebuffer);
                 previewActive=false;
             }
             draggingCamera=false;
@@ -246,9 +246,9 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
             const double deltaY=cursorY-previousCursorY;
             if(deltaX!=0.0||deltaY!=0.0){
                 constexpr float radiansPerPixel=0.005f;
-                scene.camera.orbit(static_cast<float>(deltaX*radiansPerPixel),
-                                   static_cast<float>(deltaY*radiansPerPixel));
-                renderer.render(scene,previewFramebuffer);
+                callbacks.orbitCamera(static_cast<float>(deltaX*radiansPerPixel),
+                                      static_cast<float>(deltaY*radiansPerPixel),
+                                      previewFramebuffer);
                 previewActive=true;
             }
             previousCursorX=cursorX;
@@ -278,7 +278,7 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
         glPixelZoom(1.f,1.f);
 
         if(ImGui::BeginMainMenuBar()){
-            const Vector3 cameraEye=scene.camera.getEye();
+            const Vector3 cameraEye=callbacks.cameraEye();
             ImGui::Text("Camera: %s | Arraste com botao direito para orbitar%s",
                         vectorText(cameraEye).c_str(),previewActive?" | preview 1/2":"");
             if(ImGui::Button("CHECAR")){
@@ -318,7 +318,7 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
                     hasTrace=false;
                 }else{
                     inputError.clear();
-                    trace=renderer.traceClosestHit(scene,Ray(p0,direction));
+                    trace=callbacks.traceClosestHit(Ray(p0,direction));
                     hasTrace=true;
                 }
             }
@@ -339,7 +339,7 @@ void Display::show(Framebuffer& framebuffer,Scene& scene,const Renderer& rendere
                     ImGui::TextWrapped("%s",trace.closestHit.object->debugDescription().c_str());
                     showHitDetails(trace.closestHit);
                     sectionHeading("Modelo de Phong no ponto",ImVec4(1.f,0.72f,0.35f,1.f));
-                    showPhongDetails(renderer.tracePhong(scene,trace.ray,trace.closestHit));
+                    showPhongDetails(callbacks.tracePhong(trace.ray,trace.closestHit));
                 }else{
                     ImGui::TextColored(ImVec4(1.f,0.62f,0.4f,1.f),
                                        "Nenhum objeto foi intersectado pelo raio.");

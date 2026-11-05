@@ -151,13 +151,27 @@ int main(int argc, char* argv[])
 
         std::cout << "Rendering completed.\n";
 
-
-        // -----------------------------------------------------
-        // OpenGL apenas mostra os pixels.
-        // -----------------------------------------------------
+        const Display::Callbacks displayCallbacks{
+            [&scene, &renderer](float deltaX, float deltaY, Framebuffer& target) {
+                scene.camera.orbit(deltaX, deltaY);
+                renderer.render(scene, target);
+            },
+            [&scene, &renderer](Framebuffer& target) {
+                renderer.render(scene, target);
+            },
+            [&scene]() {
+                return scene.camera.getEye();
+            },
+            [&scene, &renderer](const Ray& ray) {
+                return renderer.traceClosestHit(scene, ray);
+            },
+            [&scene, &renderer](const Ray& ray, const HitRecord& hit) {
+                return renderer.tracePhong(scene, ray, hit);
+            }
+        };
 
         Display::show(
-            framebuffer,scene,renderer,"CPU Ray Tracer",WIDTH,HEIGHT);
+            framebuffer,displayCallbacks,"CPU Ray Tracer",WIDTH,HEIGHT);
     }
 
     catch (
