@@ -201,6 +201,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     ImGui::StyleColorsDark();
     ImGui::GetIO().FontGlobalScale=interfaceScale;
     ImGui::GetStyle().ScaleAllSizes(interfaceScale);
+    ImGui::GetStyle().FrameRounding=6.f;
     ImGui::GetStyle().Colors[ImGuiCol_WindowBg]=ImVec4(0.055f,0.075f,0.11f,0.98f);
     ImGui::GetStyle().Colors[ImGuiCol_ChildBg]=ImVec4(0.035f,0.05f,0.08f,0.72f);
     ImGui::GetStyle().Colors[ImGuiCol_FrameBg]=ImVec4(0.11f,0.15f,0.21f,1.f);
