@@ -57,6 +57,11 @@ void Cone::transformAttributes(const Matrix4& translation,const Matrix4& rotatio
     height_*=scale(1,1);
 }
 
+void Cone::transformGeometry(const Matrix4& transformation){
+    baseCenter_=transformation.multiplyPoint(baseCenter_);
+    axis_=transformation.transformDirection(axis_).normalized();
+}
+
 std::string Cone::debugDescription()const{
     std::ostringstream out;
     out<<std::fixed<<std::setprecision(4)<<"Cone | base=("<<baseCenter_.x<<", "<<baseCenter_.y<<", "<<baseCenter_.z

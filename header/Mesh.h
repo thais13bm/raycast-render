@@ -31,6 +31,7 @@ class Mesh: public Object{
     const MeshVertex& vertexById(int)const;
     std::array<Vector3,3> faceVertices(const MeshFace&)const;
     void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;
+    void transformGeometry(const Matrix4&) override;
 
 public:
     Mesh(std::vector<MeshVertex>,std::vector<MeshFace>);

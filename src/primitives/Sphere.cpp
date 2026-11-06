@@ -16,6 +16,10 @@ void Sphere::transformAttributes(const Matrix4& translation,const Matrix4& rotat
     radius_*=uniformScale;
 }
 
+void Sphere::transformGeometry(const Matrix4& transformation){
+    center_=transformation.multiplyPoint(center_);
+}
+
 std::string Sphere::debugDescription()const{
     std::ostringstream out;
     out<<std::fixed<<std::setprecision(4)<<"Esfera | centro=("<<center_.x<<", "<<center_.y<<", "<<center_.z

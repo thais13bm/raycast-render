@@ -96,6 +96,12 @@ void Mesh::transformAttributes(const Matrix4& translation,const Matrix4& rotatio
     }
 }
 
+void Mesh::transformGeometry(const Matrix4& transformation){
+    for(auto& vertex:vertices_){
+        vertex.position=transformation.multiplyPoint(vertex.position);
+    }
+}
+
 std::string Mesh::debugDescription()const{
     std::ostringstream out;
     out<<"Malha | vertices="<<vertices_.size()<<", arestas="<<edges_.size()<<", faces="<<faces_.size();

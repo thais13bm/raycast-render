@@ -18,6 +18,26 @@ namespace{
 constexpr float displayScale=1.4f;
 constexpr float toolbarHeight=40.f;
 constexpr float interfaceScale=1.6f;
+constexpr float sidePanelWidth=320.f;
+
+void vectorControls(const char* label,float values[3]){
+    constexpr char axes[]={'x','y','z'};
+    ImGui::TextUnformatted(label);
+    for(int index=0;index<3;++index){
+        ImGui::PushID(label);
+        ImGui::PushID(index);
+        ImGui::Text("%c:",axes[index]);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(-82.f);
+        ImGui::InputFloat("##value",&values[index],0.f,0.f,"%.3f");
+        ImGui::SameLine();
+        if(ImGui::Button("-"))values[index]-=0.1f;
+        ImGui::SameLine();
+        if(ImGui::Button("+"))values[index]+=0.1f;
+        ImGui::PopID();
+        ImGui::PopID();
+    }
+}
 
 std::string vectorText(const Vector3& value){
     std::ostringstream out;
@@ -146,7 +166,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     }
 
     glfwWindowHint(GLFW_RESIZABLE,GLFW_FALSE);
-    const int windowWidth=static_cast<int>(displayWidth*displayScale);
+    const int windowWidth=static_cast<int>(displayWidth*displayScale+sidePanelWidth);
     const int windowHeight=static_cast<int>(displayHeight*displayScale+toolbarHeight);
     Framebuffer previewFramebuffer(
         std::max(1.0f, framebuffer.width()/5.0f),
@@ -215,6 +235,14 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     bool previousEscapeDown=false;
     double previousCursorX=0.0;
     double previousCursorY=0.0;
+    float translation[3]={0.f,0.f,0.f};
+    float scale[3]={1.f,1.f,1.f};
+    float rotation[3]={0.f,0.f,0.f};
+    float axisStart[3]={0.f,0.f,0.f};
+    float axisEnd[3]={0.f,1.f,0.f};
+    float axisDegrees=0.f;
+    int rotationMode=0;
+    std::string transformError;
     std::string inputError;
     Renderer::IntersectionTrace trace;
 
@@ -230,16 +258,23 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         glfwGetCursorPos(window,&cursorX,&cursorY);
         const bool rightButtonDown=glfwGetMouseButton(window,GLFW_MOUSE_BUTTON_RIGHT)==GLFW_PRESS;
         const bool leftButtonDown=glfwGetMouseButton(window,GLFW_MOUSE_BUTTON_LEFT)==GLFW_PRESS;
-        const bool cursorOverImage=cursorY>=toolbarHeight&&cursorY<logicalWindowHeight;
+        const float imageLogicalWidth=logicalWindowWidth-sidePanelWidth;
+        const bool cursorOverImage=cursorX>=0.0&&cursorX<imageLogicalWidth&&
+            cursorY>=toolbarHeight&&cursorY<logicalWindowHeight;
         const bool mouseCaptured=ImGui::GetIO().WantCaptureMouse;
         if(leftButtonDown&&!previousLeftButtonDown&&!rightButtonDown&&
-           cursorOverImage&&!mouseCaptured&&cursorX>=0.0&&cursorX<logicalWindowWidth){
+           cursorOverImage&&!mouseCaptured){
             const int pixelX=static_cast<int>(
-                cursorX*framebuffer.width()/logicalWindowWidth);
+                cursorX*framebuffer.width()/imageLogicalWidth);
             const int pixelY=static_cast<int>(
                 (cursorY-toolbarHeight)*framebuffer.height()/
                 (logicalWindowHeight-toolbarHeight));
             callbacks.pickObject(pixelX,pixelY,framebuffer.width(),framebuffer.height());
+            std::fill_n(translation,3,0.f);
+            std::fill_n(scale,3,1.f);
+            std::fill_n(rotation,3,0.f);
+            axisDegrees=0.f;
+            transformError.clear();
             callbacks.render(framebuffer);
             previewActive=false;
         }
@@ -279,7 +314,9 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         glClear(GL_COLOR_BUFFER_BIT);
 
         const float framebufferScaleY=static_cast<float>(windowFramebufferHeight)/logicalWindowHeight;
-        const float scaleX=static_cast<float>(windowFramebufferWidth)/displayedFramebuffer.width();
+        const float imageWidth=imageLogicalWidth*
+            static_cast<float>(windowFramebufferWidth)/logicalWindowWidth;
+        const float scaleX=imageWidth/displayedFramebuffer.width();
         const float imageHeight=windowFramebufferHeight-toolbarHeight*framebufferScaleY;
         const float scaleY=imageHeight/displayedFramebuffer.height();
         glMatrixMode(GL_PROJECTION);
@@ -306,6 +343,70 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             ImGui::OpenPopup("Calculadora de interseccao");
             openCalculator=false;
         }
+
+        ImGui::SetNextWindowPos(
+            ImVec2(imageLogicalWidth,toolbarHeight),ImGuiCond_Always);
+        ImGui::SetNextWindowSize(
+            ImVec2(sidePanelWidth,logicalWindowHeight-toolbarHeight),
+            ImGuiCond_Always);
+        if(ImGui::Begin("Transformacoes",nullptr,
+                        ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoResize|
+                        ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoCollapse|
+                        ImGuiWindowFlags_NoSavedSettings)){
+            sectionHeading("TRANSFORMACAO",ImVec4(0.48f,0.82f,1.f,1.f));
+            const bool hasSelection=callbacks.hasSelection();
+            if(!hasSelection){
+                transformError.clear();
+                ImGui::TextWrapped("Selecione um objeto com o botao esquerdo para transforma-lo.");
+            }
+
+            vectorControls("Deslocamento",translation);
+            ImGui::Spacing();
+            vectorControls("Escala",scale);
+            ImGui::TextWrapped(
+                "A escala permitida pode depender do tipo de primitiva.");
+            ImGui::Spacing();
+            ImGui::TextUnformatted("Rotacao");
+            const char* rotationModes[]={"Eixos XYZ","Eixo arbitrario"};
+            ImGui::SetNextItemWidth(-1.f);
+            ImGui::Combo("##rotationMode",&rotationMode,rotationModes,2);
+            if(rotationMode==0){
+                vectorControls("Angulos (graus)",rotation);
+            }else{
+                vectorControls("Inicio do eixo",axisStart);
+                vectorControls("Fim do eixo",axisEnd);
+                ImGui::InputFloat("Angulo (graus)",&axisDegrees,0.f,0.f,"%.3f");
+            }
+
+            ImGui::Spacing();
+            if(!hasSelection)ImGui::BeginDisabled();
+            if(ImGui::Button("APLICAR",ImVec2(-1.f,0.f))){
+                const TransformRequest request{
+                    {translation[0],translation[1],translation[2]},
+                    {scale[0],scale[1],scale[2]},
+                    {rotation[0],rotation[1],rotation[2]},
+                    rotationMode==1,
+                    {axisStart[0],axisStart[1],axisStart[2]},
+                    {axisEnd[0],axisEnd[1],axisEnd[2]},
+                    axisDegrees
+                };
+                transformError=callbacks.applyTransform(request);
+                if(transformError.empty()){
+                    std::fill_n(translation,3,0.f);
+                    std::fill_n(scale,3,1.f);
+                    std::fill_n(rotation,3,0.f);
+                    axisDegrees=0.f;
+                    callbacks.render(framebuffer);
+                    previewActive=false;
+                }
+            }
+            if(!hasSelection)ImGui::EndDisabled();
+            if(!transformError.empty()){
+                ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
+                                   transformError.c_str());
+            }
+        }
+        ImGui::End();
 
         const ImGuiIO& io=ImGui::GetIO();
         ImGui::SetNextWindowSize(

@@ -16,6 +16,7 @@ protected:
     virtual void transformAttributes(const Matrix4& translation,
                                     const Matrix4& rotation,
                                     const Matrix4& scale)=0;
+    virtual void transformGeometry(const Matrix4& transformation)=0;
     const Matrix4& shearMatrix()const;
     static float requireUniformPositiveScale(const Matrix4& scale);
     static float requireUniformPositiveRadialScale(const Matrix4& scale);
@@ -31,6 +32,7 @@ public:
     void setRotation(float x,float y,float z);
     // Applies X, then Y, then Z shear angles; supported only by meshes.
     void setShear(float x,float y,float z);
+    void rotateAroundAxis(const Ray& axis,float degrees);
     virtual bool supportsShear()const;
     // Bakes the pending transform matrices into the object's geometry.
     void applyTransformations();

@@ -3,15 +3,28 @@
 #include "Framebuffer.h"
 #include "Renderer.h"
 #include <functional>
+#include <string>
 
 class Display
 {
 public:
+    struct TransformRequest {
+        Vector3 translation;
+        Vector3 scale{1.0f, 1.0f, 1.0f};
+        Vector3 rotation;
+        bool useArbitraryAxis = false;
+        Vector3 axisStart;
+        Vector3 axisEnd{0.0f, 1.0f, 0.0f};
+        float axisDegrees = 0.0f;
+    };
+
     struct Callbacks {
         std::function<void(float, float, Framebuffer&)> orbitCamera;
         std::function<void(Framebuffer&)> render;
         std::function<void(int, int, int, int)> pickObject;
         std::function<bool()> deselectObject;
+        std::function<bool()> hasSelection;
+        std::function<std::string(const TransformRequest&)> applyTransform;
         std::function<Vector3()> cameraEye;
         std::function<Renderer::IntersectionTrace(const Ray&)> traceClosestHit;
         std::function<Renderer::PhongTrace(const Ray&, const HitRecord&)> tracePhong;

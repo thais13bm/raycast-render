@@ -43,6 +43,13 @@ void Plane::transformAttributes(const Matrix4& translation,const Matrix4& rotati
         {textureV_.x/scaleX,textureV_.y/scaleY,textureV_.z/scaleZ});
 }
 
+void Plane::transformGeometry(const Matrix4& transformation){
+    point_=transformation.multiplyPoint(point_);
+    normal_=transformation.transformDirection(normal_).normalized();
+    textureU_=transformation.transformDirection(textureU_);
+    textureV_=transformation.transformDirection(textureV_);
+}
+
 std::string Plane::debugDescription()const{
     std::ostringstream out;
     out<<std::fixed<<std::setprecision(4)<<"Plano | ponto=("<<point_.x<<", "<<point_.y<<", "<<point_.z

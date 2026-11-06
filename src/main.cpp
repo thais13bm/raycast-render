@@ -3,6 +3,7 @@
 #include <exception>
 #include <filesystem>
 #include <algorithm>
+#include <string>
 
 #include "SceneLoader.h"
 #include "Framebuffer.h"
@@ -178,6 +179,41 @@ int main(int argc, char* argv[])
                 const bool hadSelection=scene.selectedObjectIndex.has_value();
                 scene.selectedObjectIndex.reset();
                 return hadSelection;
+            },
+            [&scene]() {
+                return scene.selectedObjectIndex.has_value()&&
+                    *scene.selectedObjectIndex<scene.objects.size();
+            },
+            [&scene](const Display::TransformRequest& request) {
+                if(!scene.selectedObjectIndex||
+                   *scene.selectedObjectIndex>=scene.objects.size()){
+                    return std::string("Selecione um objeto antes de aplicar transformacoes.");
+                }
+
+                try{
+                    Object& object=*scene.objects[*scene.selectedObjectIndex];
+                    const Ray arbitraryAxis(
+                        request.axisStart,request.axisEnd-request.axisStart);
+                    if(request.useArbitraryAxis){
+                        Matrix4::rotationAroundAxis(arbitraryAxis,request.axisDegrees);
+                    }
+                    object.setTranslation(
+                        request.translation.x,request.translation.y,request.translation.z);
+                    object.setScale(request.scale.x,request.scale.y,request.scale.z);
+                    if(request.useArbitraryAxis){
+                        object.setRotation(0.f,0.f,0.f);
+                    }else{
+                        object.setRotation(
+                            request.rotation.x,request.rotation.y,request.rotation.z);
+                    }
+                    object.applyTransformations();
+                    if(request.useArbitraryAxis){
+                        object.rotateAroundAxis(arbitraryAxis,request.axisDegrees);
+                    }
+                    return std::string();
+                }catch(const std::exception& error){
+                    return std::string(error.what());
+                }
             },
             [&scene]() {
                 return scene.camera.getEye();
