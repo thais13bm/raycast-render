@@ -16,6 +16,7 @@ public:
         Vector3 axisStart;
         Vector3 axisEnd{0.0f, 1.0f, 0.0f};
         float axisDegrees = 0.0f;
+        Vector3 shear;
     };
 
     struct Callbacks {

@@ -238,6 +238,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     double previousCursorY=0.0;
     float translation[3]={0.f,0.f,0.f};
     float scale[3]={1.f,1.f,1.f};
+    float shear[3]={0.f,0.f,0.f};
     float rotation[3]={0.f,0.f,0.f};
     float axisStart[3]={0.f,0.f,0.f};
     float axisEnd[3]={0.f,1.f,0.f};
@@ -365,6 +366,8 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             vectorControls("Deslocamento",translation);
             ImGui::Spacing();
             vectorControls("Escala",scale);
+            ImGui::Spacing();
+            vectorControls("Cisalhamento XYZ (graus, apenas malhas)",shear);
             ImGui::TextWrapped(
                 "A escala permitida pode depender do tipo de primitiva.");
             ImGui::Spacing();
@@ -393,13 +396,15 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                     rotationMode==1,
                     {axisStart[0],axisStart[1],axisStart[2]},
                     {axisEnd[0],axisEnd[1],axisEnd[2]},
-                    axisDegrees
+                    axisDegrees,
+                    {shear[0],shear[1],shear[2]}
                 };
                 transformError=callbacks.applyTransform(request);
                 if(transformError.empty()){
                     if(request.useArbitraryAxis)showArbitraryAxis=false;
                     std::fill_n(translation,3,0.f);
                     std::fill_n(scale,3,1.f);
+                    std::fill_n(shear,3,0.f);
                     std::fill_n(rotation,3,0.f);
                     axisDegrees=0.f;
                     callbacks.render(framebuffer);

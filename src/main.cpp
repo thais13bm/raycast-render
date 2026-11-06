@@ -43,7 +43,7 @@ static fs::path getDefaultScenePath()
     fs::path projectDirectory = sourceFile.parent_path().parent_path();
 
 
-    return projectDirectory/ "scenes"/ "tarefa_05.txt";
+    return projectDirectory/ "scenes"/ "AP1.txt";
 }
 
 
@@ -196,6 +196,11 @@ int main(int argc, char* argv[])
                         request.axisStart,request.axisEnd-request.axisStart);
                     if(request.useArbitraryAxis){
                         Matrix4::rotationAroundAxis(arbitraryAxis,request.axisDegrees);
+                    }
+                    if(request.shear.x!=0.f||request.shear.y!=0.f||
+                       request.shear.z!=0.f){
+                        object.setShear(
+                            request.shear.x,request.shear.y,request.shear.z);
                     }
                     object.setTranslation(
                         request.translation.x,request.translation.y,request.translation.z);
