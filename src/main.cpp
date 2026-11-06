@@ -200,9 +200,8 @@ int main(int argc, char* argv[])
                     object.setTranslation(
                         request.translation.x,request.translation.y,request.translation.z);
                     object.setScale(request.scale.x,request.scale.y,request.scale.z);
-                    if(request.useArbitraryAxis){
-                        object.setRotation(0.f,0.f,0.f);
-                    }else{
+                    if(!request.useArbitraryAxis)
+                    {
                         object.setRotation(
                             request.rotation.x,request.rotation.y,request.rotation.z);
                     }
