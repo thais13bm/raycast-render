@@ -26,6 +26,7 @@ public:
         std::function<bool()> hasSelection;
         std::function<std::string(const TransformRequest&)> applyTransform;
         std::function<Vector3()> cameraEye;
+        std::function<bool(const Vector3&,float&,float&)> projectPoint;
         std::function<Renderer::IntersectionTrace(const Ray&)> traceClosestHit;
         std::function<Renderer::PhongTrace(const Ray&, const HitRecord&)> tracePhong;
     };

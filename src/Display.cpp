@@ -243,6 +243,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     float axisEnd[3]={0.f,1.f,0.f};
     float axisDegrees=0.f;
     int rotationMode=0;
+    bool showArbitraryAxis=true;
     std::string transformError;
     std::string inputError;
     Renderer::IntersectionTrace trace;
@@ -370,13 +371,16 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             ImGui::TextUnformatted("Rotacao");
             const char* rotationModes[]={"Eixos XYZ","Eixo arbitrario"};
             ImGui::SetNextItemWidth(-1.f);
-            ImGui::Combo("##rotationMode",&rotationMode,rotationModes,2);
+            if(ImGui::Combo("##rotationMode",&rotationMode,rotationModes,2)){
+                if(rotationMode==1)showArbitraryAxis=true;
+            }
             if(rotationMode==0){
                 vectorControls("Angulos (graus)",rotation);
             }else{
                 vectorControls("Inicio do eixo",axisStart);
                 vectorControls("Fim do eixo",axisEnd);
                 ImGui::InputFloat("Angulo (graus)",&axisDegrees,0.f,0.f,"%.3f");
+                ImGui::Checkbox("Mostrar eixo",&showArbitraryAxis);
             }
 
             ImGui::Spacing();
@@ -393,6 +397,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 };
                 transformError=callbacks.applyTransform(request);
                 if(transformError.empty()){
+                    if(request.useArbitraryAxis)showArbitraryAxis=false;
                     std::fill_n(translation,3,0.f);
                     std::fill_n(scale,3,1.f);
                     std::fill_n(rotation,3,0.f);
@@ -501,6 +506,56 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
+        }
+
+        const Vector3 axisDirection=Vector3(
+            axisEnd[0]-axisStart[0],
+            axisEnd[1]-axisStart[1],
+            axisEnd[2]-axisStart[2]);
+        if(showArbitraryAxis&&rotationMode==1&&callbacks.hasSelection()&&
+           axisDirection.length()>1e-8f){
+            constexpr float displayAxisHalfLength=1000.f;
+            const Vector3 axisCenter(axisStart[0],axisStart[1],axisStart[2]);
+            const Vector3 axisOffset=axisDirection.normalized()*displayAxisHalfLength;
+            Vector3 visibleAxisStart=axisCenter-axisOffset;
+            Vector3 visibleAxisEnd=axisCenter+axisOffset;
+            float startX,startY,endX,endY;
+            bool projected=callbacks.projectPoint(
+                               visibleAxisStart,startX,startY)&&
+                           callbacks.projectPoint(
+                               visibleAxisEnd,endX,endY);
+            if(!projected){
+                visibleAxisStart=axisCenter;
+                visibleAxisEnd=axisCenter+axisOffset;
+                projected=callbacks.projectPoint(
+                              visibleAxisStart,startX,startY)&&
+                          callbacks.projectPoint(
+                              visibleAxisEnd,endX,endY);
+            }
+            if(!projected){
+                visibleAxisEnd=axisCenter-axisOffset;
+                projected=callbacks.projectPoint(
+                              visibleAxisStart,startX,startY)&&
+                          callbacks.projectPoint(
+                              visibleAxisEnd,endX,endY);
+            }
+            if(projected){
+                glEnable(GL_SCISSOR_TEST);
+                glScissor(0,0,static_cast<int>(imageWidth),
+                          windowFramebufferHeight-static_cast<int>(toolbarHeight*framebufferScaleY));
+                glColor3f(0.1f,1.f,0.2f);
+                glLineWidth(3.f);
+                glBegin(GL_LINES);
+                glVertex2f(startX*imageWidth/framebuffer.width(),
+                           toolbarHeight*framebufferScaleY+
+                               startY*imageHeight/framebuffer.height());
+                glVertex2f(endX*imageWidth/framebuffer.width(),
+                           toolbarHeight*framebufferScaleY+
+                               endY*imageHeight/framebuffer.height());
+                glEnd();
+                glLineWidth(1.f);
+                glDisable(GL_SCISSOR_TEST);
+            }
         }
 
         ImGui::Render();

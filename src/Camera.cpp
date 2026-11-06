@@ -20,6 +20,24 @@ Vector3 Camera::getLookAt()const{
     return lookAt_;
 }
 
+bool Camera::projectPoint(const Vector3& point,int width,int height,
+                          float& pixelX,float& pixelY)const{
+    if(width<=0||height<=0)return false;
+
+    constexpr float PI=3.14159265358979323846f;
+    const Vector3 relative=point-eye_;
+    const float depth=relative.dot(-w_);
+    if(depth<=1e-8f)return false;
+
+    const float halfHeight=std::tan((fov_*PI/180.f)*.5f);
+    const float halfWidth=static_cast<float>(width)/height*halfHeight;
+    const float normalizedX=relative.dot(u_)/(depth*halfWidth);
+    const float normalizedY=relative.dot(v_)/(depth*halfHeight);
+    pixelX=(normalizedX+1.f)*.5f*width;
+    pixelY=(1.f-normalizedY)*.5f*height;
+    return std::isfinite(pixelX)&&std::isfinite(pixelY);
+}
+
 void Camera::orbit(float yawDelta,float pitchDelta){
     constexpr float PI=3.14159265358979323846f;
     const Vector3 offset=eye_-lookAt_;

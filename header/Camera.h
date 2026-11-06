@@ -11,5 +11,6 @@ public:
     Vector3 getEye()const;
     Vector3 getLookAt()const;
     void orbit(float yawDelta,float pitchDelta);
+    bool projectPoint(const Vector3&,int width,int height,float& pixelX,float& pixelY)const;
     Ray generateRay(int,int,int,int)const;
 };

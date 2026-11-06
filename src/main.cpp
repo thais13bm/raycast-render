@@ -217,6 +217,11 @@ int main(int argc, char* argv[])
             [&scene]() {
                 return scene.camera.getEye();
             },
+            [&scene,framebufferWidth,framebufferHeight](
+                const Vector3& point,float& pixelX,float& pixelY) {
+                return scene.camera.projectPoint(
+                    point,framebufferWidth,framebufferHeight,pixelX,pixelY);
+            },
             [&scene, &renderer](const Ray& ray) {
                 return renderer.traceClosestHit(scene, ray);
             },
