@@ -42,7 +42,7 @@ void Object::setRotation(float x,float y,float z){
 }
 
 void Object::rotateAroundAxis(const Ray& axis,float degrees){
-    transformGeometry(Matrix4::rotationAroundAxis(axis,degrees));
+    transformGeometryGlobal(Matrix4::rotationAroundAxis(axis,degrees));
 }
 
 void Object::setShear(float x,float y,float z){

@@ -57,7 +57,7 @@ void Cone::transformAttributes(const Matrix4& translation,const Matrix4& rotatio
     height_*=scale(1,1);
 }
 
-void Cone::transformGeometry(const Matrix4& transformation){
+void Cone::transformGeometryGlobal(const Matrix4& transformation){
     baseCenter_=transformation.multiplyPoint(baseCenter_);
     axis_=transformation.transformDirection(axis_).normalized();
 }

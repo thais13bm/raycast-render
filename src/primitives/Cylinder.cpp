@@ -64,7 +64,7 @@ void Cylinder::transformAttributes(const Matrix4& translation,const Matrix4& rot
     height_*=scale(1,1);
 }
 
-void Cylinder::transformGeometry(const Matrix4& transformation){
+void Cylinder::transformGeometryGlobal(const Matrix4& transformation){
     baseCenter_=transformation.multiplyPoint(baseCenter_);
     axis_=transformation.transformDirection(axis_).normalized();
 }

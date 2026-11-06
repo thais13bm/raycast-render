@@ -16,7 +16,7 @@ void Sphere::transformAttributes(const Matrix4& translation,const Matrix4& rotat
     radius_*=uniformScale;
 }
 
-void Sphere::transformGeometry(const Matrix4& transformation){
+void Sphere::transformGeometryGlobal(const Matrix4& transformation){
     center_=transformation.multiplyPoint(center_);
 }
 

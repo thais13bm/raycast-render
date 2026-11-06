@@ -16,7 +16,7 @@ protected:
     virtual void transformAttributes(const Matrix4& translation,
                                     const Matrix4& rotation,
                                     const Matrix4& scale)=0;
-    virtual void transformGeometry(const Matrix4& transformation)=0;
+    virtual void transformGeometryGlobal(const Matrix4& transformation)=0;
     const Matrix4& shearMatrix()const;
     static float requireUniformPositiveScale(const Matrix4& scale);
     static float requireUniformPositiveRadialScale(const Matrix4& scale);

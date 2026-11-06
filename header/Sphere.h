@@ -7,7 +7,7 @@ class Sphere: public Object{
     float   radius_;
     Material material_;
     void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;
-    void transformGeometry(const Matrix4&) override;
+    void transformGeometryGlobal(const Matrix4&) override;
 public:
     Sphere(const Vector3&,float,const Material&);
     std::shared_ptr<Object> clone()const override;

@@ -96,7 +96,7 @@ void Mesh::transformAttributes(const Matrix4& translation,const Matrix4& rotatio
     }
 }
 
-void Mesh::transformGeometry(const Matrix4& transformation){
+void Mesh::transformGeometryGlobal(const Matrix4& transformation){
     for(auto& vertex:vertices_){
         vertex.position=transformation.multiplyPoint(vertex.position);
     }
