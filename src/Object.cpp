@@ -49,7 +49,16 @@ void Object::setShear(float x,float y,float z){
     if(!supportsShear())
         throw std::logic_error(
             "Shear transformations are only supported for meshes.");
-    shearMatrix_=Matrix4::shearZ(z)*Matrix4::shearY(y)*Matrix4::shearX(x);
+
+    const Vector3 pivot=shearPivot();
+    const Matrix4 toOrigin=Matrix4::translation(-pivot.x,-pivot.y,-pivot.z);
+    const Matrix4 fromOrigin=Matrix4::translation(pivot.x,pivot.y,pivot.z);
+    const Matrix4 shear=Matrix4::shearZ(z)*Matrix4::shearY(y)*Matrix4::shearX(x);
+    shearMatrix_=fromOrigin*shear*toOrigin;
+}
+
+Vector3 Object::shearPivot()const{
+    return {0.0f,0.0f,0.0f};
 }
 
 bool Object::supportsShear()const{

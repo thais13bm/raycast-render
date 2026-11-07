@@ -9,6 +9,19 @@
 namespace{
 constexpr float epsilon=1e-8f;
 
+Vector3 minimumCoordinates(const std::vector<MeshVertex>& vertices){
+    if(vertices.empty())
+        throw std::logic_error("Cannot find minimum coordinates of an empty mesh.");
+
+    Vector3 minimum=vertices.front().position;
+    for(const auto& vertex:vertices){
+        minimum.x=std::min(minimum.x,vertex.position.x);
+        minimum.y=std::min(minimum.y,vertex.position.y);
+        minimum.z=std::min(minimum.z,vertex.position.z);
+    }
+    return minimum;
+}
+
 float mixedProduct(const Vector3& a,const Vector3& b,const Vector3& c){
     return c.dot(a.cross(b));
 }
@@ -86,6 +99,22 @@ std::shared_ptr<Object> Mesh::clone()const{
 
 bool Mesh::supportsShear()const{
     return true;
+}
+
+float Mesh::getMinX()const{
+    return minimumCoordinates(vertices_).x;
+}
+
+float Mesh::getMinY()const{
+    return minimumCoordinates(vertices_).y;
+}
+
+float Mesh::getMinZ()const{
+    return minimumCoordinates(vertices_).z;
+}
+
+Vector3 Mesh::shearPivot()const{
+    return minimumCoordinates(vertices_);
 }
 
 void Mesh::transformAttributes(const Matrix4& translation,const Matrix4& rotation,

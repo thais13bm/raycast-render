@@ -30,6 +30,7 @@ class Mesh: public Object{
     static std::vector<MeshEdge> buildEdges(const std::vector<MeshFace>&);
     const MeshVertex& vertexById(int)const;
     std::array<Vector3,3> faceVertices(const MeshFace&)const;
+    Vector3 shearPivot()const override;
     void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;
     void transformGeometryGlobal(const Matrix4&) override;
 
@@ -38,6 +39,9 @@ public:
     Mesh(std::vector<MeshVertex>,std::vector<MeshFace>,const Material&);
     std::shared_ptr<Object> clone()const override;
     bool supportsShear()const override;
+    float getMinX()const;
+    float getMinY()const;
+    float getMinZ()const;
     bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const override;
     std::string debugDescription()const override;
 };

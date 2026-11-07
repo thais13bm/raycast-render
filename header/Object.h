@@ -13,6 +13,7 @@ class Object{
     Matrix4 shearMatrix_;
 
 protected:
+    virtual Vector3 shearPivot()const;
     virtual void transformAttributes(const Matrix4& translation,
                                     const Matrix4& rotation,
                                     const Matrix4& scale)=0;
@@ -30,7 +31,7 @@ public:
     void setTranslation(float x,float y,float z);
     void setScale(float x,float y,float z);
     void setRotation(float x,float y,float z);
-    // Applies X, then Y, then Z shear angles; supported only by meshes.
+    // Applies X, then Y, then Z shear angles around the mesh's minimum corner.
     void setShear(float x,float y,float z);
     void rotateAroundAxis(const Ray& axis,float degrees);
     virtual bool supportsShear()const;
