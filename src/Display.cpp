@@ -227,7 +227,11 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
 
     float origin[3]={0.f,0.f,0.f};
     float lookAt[3]={0.f,0.f,-1.f};
+    float cameraEye[3]={0.f,0.f,0.f};
+    float cameraAtPoint[3]={0.f,0.f,-1.f};
+    float cameraUpPoint[3]={0.f,1.f,0.f};
     bool hasTrace=false;
+    bool openCamera=false;
     bool openCalculator=false;
     bool copyCalculatorContents=false;
     bool draggingCamera=false;
@@ -247,6 +251,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     bool showArbitraryAxis=true;
     std::string transformError;
     std::string inputError;
+    std::string cameraError;
     Renderer::IntersectionTrace trace;
 
     while(!glfwWindowShouldClose(window)){
@@ -334,17 +339,61 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         glPixelZoom(1.f,1.f);
 
         if(ImGui::BeginMainMenuBar()){
-            const Vector3 cameraEye=callbacks.cameraEye();
-            ImGui::Text("Camera: %s | Arraste com botao direito para orbitar%s",
-                        vectorText(cameraEye).c_str(),previewActive?" | preview 1/2":"");
-            if(ImGui::Button("CHECAR")){
+            if(ImGui::Button("CAMERA")){
+                const CameraPose pose=callbacks.cameraPose();
+                cameraEye[0]=pose.eye.x;
+                cameraEye[1]=pose.eye.y;
+                cameraEye[2]=pose.eye.z;
+                cameraAtPoint[0]=pose.atPoint.x;
+                cameraAtPoint[1]=pose.atPoint.y;
+                cameraAtPoint[2]=pose.atPoint.z;
+                cameraUpPoint[0]=pose.upPoint.x;
+                cameraUpPoint[1]=pose.upPoint.y;
+                cameraUpPoint[2]=pose.upPoint.z;
+                cameraError.clear();
+                openCamera=true;
+            }
+            if(ImGui::Button("RAYCAST")){
                 openCalculator=true;
             }
             ImGui::EndMainMenuBar();
         }
+        if(openCamera){
+            ImGui::OpenPopup("Camera");
+            openCamera=false;
+        }
         if(openCalculator){
             ImGui::OpenPopup("Calculadora de interseccao");
             openCalculator=false;
+        }
+
+        ImGui::SetNextWindowSize(ImVec2(430.f,0.f),ImGuiCond_Appearing);
+        if(ImGui::BeginPopupModal("Camera",nullptr,ImGuiWindowFlags_NoSavedSettings)){
+            ImGui::InputFloat3("Eye",cameraEye,"%.3f");
+            ImGui::InputFloat3("At point",cameraAtPoint,"%.3f");
+            ImGui::InputFloat3("Up point",cameraUpPoint,"%.3f");
+            if(!cameraError.empty()){
+                ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
+                                   cameraError.c_str());
+            }
+            if(ImGui::Button("APLICAR")){
+                const CameraPose pose{
+                    {cameraEye[0],cameraEye[1],cameraEye[2]},
+                    {cameraAtPoint[0],cameraAtPoint[1],cameraAtPoint[2]},
+                    {cameraUpPoint[0],cameraUpPoint[1],cameraUpPoint[2]}
+                };
+                cameraError=callbacks.setCameraPose(pose);
+                if(cameraError.empty()){
+                    callbacks.render(framebuffer);
+                    previewActive=false;
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::SameLine();
+            if(ImGui::Button("CANCELAR")){
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
         }
 
         ImGui::SetNextWindowPos(

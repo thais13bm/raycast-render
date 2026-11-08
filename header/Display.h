@@ -8,6 +8,12 @@
 class Display
 {
 public:
+    struct CameraPose {
+        Vector3 eye;
+        Vector3 atPoint;
+        Vector3 upPoint;
+    };
+
     struct TransformRequest {
         Vector3 translation;
         Vector3 scale{1.0f, 1.0f, 1.0f};
@@ -26,7 +32,8 @@ public:
         std::function<bool()> deselectObject;
         std::function<bool()> hasSelection;
         std::function<std::string(const TransformRequest&)> applyTransform;
-        std::function<Vector3()> cameraEye;
+        std::function<CameraPose()> cameraPose;
+        std::function<std::string(const CameraPose&)> setCameraPose;
         std::function<bool(const Vector3&,float&,float&)> projectPoint;
         std::function<Renderer::IntersectionTrace(const Ray&)> traceClosestHit;
         std::function<Renderer::PhongTrace(const Ray&, const HitRecord&)> tracePhong;

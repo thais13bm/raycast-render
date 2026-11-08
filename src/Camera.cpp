@@ -20,6 +20,31 @@ Vector3 Camera::getLookAt()const{
     return lookAt_;
 }
 
+Vector3 Camera::getUp()const{
+    return up_;
+}
+
+bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upPoint){
+    const Vector3 up=upPoint-eye;
+    const Vector3 view=lookAt-eye;
+    const float viewLength=view.length();
+    const float upLength=up.length();
+    if(!std::isfinite(eye.x)||!std::isfinite(eye.y)||!std::isfinite(eye.z)||
+       !std::isfinite(lookAt.x)||!std::isfinite(lookAt.y)||!std::isfinite(lookAt.z)||
+       !std::isfinite(upPoint.x)||!std::isfinite(upPoint.y)||!std::isfinite(upPoint.z)||
+       !std::isfinite(viewLength)||!std::isfinite(upLength)||
+       viewLength<=1e-8f||upLength<=1e-8f||
+       view.normalized().cross(up.normalized()).length()<=1e-6f){
+        return false;
+    }
+
+    eye_=eye;
+    lookAt_=lookAt;
+    up_=up;
+    updateBasis();
+    return true;
+}
+
 bool Camera::projectPoint(const Vector3& point,int width,int height,
                           float& pixelX,float& pixelY)const{
     if(width<=0||height<=0)return false;

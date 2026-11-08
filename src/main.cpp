@@ -220,7 +220,19 @@ int main(int argc, char* argv[])
                 }
             },
             [&scene]() {
-                return scene.camera.getEye();
+                const Vector3 eye=scene.camera.getEye();
+                return Display::CameraPose{
+                    eye,
+                    scene.camera.getLookAt(),
+                    eye+scene.camera.getUp()
+                };
+            },
+            [&scene](const Display::CameraPose& pose) {
+                if(!scene.camera.setPose(pose.eye,pose.atPoint,pose.upPoint)){
+                    return std::string(
+                        "Eye, At point e Up point devem definir uma orientacao valida.");
+                }
+                return std::string();
             },
             [&scene,framebufferWidth,framebufferHeight](
                 const Vector3& point,float& pixelX,float& pixelY) {
