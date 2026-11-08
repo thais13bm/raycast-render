@@ -12,6 +12,7 @@ public:
         Vector3 eye;
         Vector3 atPoint;
         Vector3 upPoint;
+        float focalLengthMm;
     };
 
     struct TransformRequest {

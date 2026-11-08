@@ -224,13 +224,15 @@ int main(int argc, char* argv[])
                 return Display::CameraPose{
                     eye,
                     scene.camera.getLookAt(),
-                    eye+scene.camera.getUp()
+                    eye+scene.camera.getUp(),
+                    scene.camera.getFocalLengthMm()
                 };
             },
             [&scene](const Display::CameraPose& pose) {
-                if(!scene.camera.setPose(pose.eye,pose.atPoint,pose.upPoint)){
+                if(!scene.camera.setPose(
+                       pose.eye,pose.atPoint,pose.upPoint,pose.focalLengthMm)){
                     return std::string(
-                        "Eye, At point e Up point devem definir uma orientacao valida.");
+                        "Informe pontos que definam uma orientacao valida e uma distancia focal positiva.");
                 }
                 return std::string();
             },

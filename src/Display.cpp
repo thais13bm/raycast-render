@@ -230,6 +230,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     float cameraEye[3]={0.f,0.f,0.f};
     float cameraAtPoint[3]={0.f,0.f,-1.f};
     float cameraUpPoint[3]={0.f,1.f,0.f};
+    float cameraFocalLengthMm=50.f;
     bool hasTrace=false;
     bool openCamera=false;
     bool openCalculator=false;
@@ -350,6 +351,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 cameraUpPoint[0]=pose.upPoint.x;
                 cameraUpPoint[1]=pose.upPoint.y;
                 cameraUpPoint[2]=pose.upPoint.z;
+                cameraFocalLengthMm=pose.focalLengthMm;
                 cameraError.clear();
                 openCamera=true;
             }
@@ -372,6 +374,8 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             ImGui::InputFloat3("Eye",cameraEye,"%.3f");
             ImGui::InputFloat3("At point",cameraAtPoint,"%.3f");
             ImGui::InputFloat3("Up point",cameraUpPoint,"%.3f");
+            ImGui::InputFloat("Distancia focal (mm)",&cameraFocalLengthMm,
+                              0.1f,1.f,"%.2f");
             if(!cameraError.empty()){
                 ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
                                    cameraError.c_str());
@@ -380,7 +384,8 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 const CameraPose pose{
                     {cameraEye[0],cameraEye[1],cameraEye[2]},
                     {cameraAtPoint[0],cameraAtPoint[1],cameraAtPoint[2]},
-                    {cameraUpPoint[0],cameraUpPoint[1],cameraUpPoint[2]}
+                    {cameraUpPoint[0],cameraUpPoint[1],cameraUpPoint[2]},
+                    cameraFocalLengthMm
                 };
                 cameraError=callbacks.setCameraPose(pose);
                 if(cameraError.empty()){

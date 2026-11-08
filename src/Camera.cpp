@@ -1,10 +1,35 @@
 #include "Camera.h"
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 
-Camera::Camera():eye_(0,0,0),lookAt_(0,0,-5),up_(0,1,0),fov_(45){updateBasis();}
+namespace{
+constexpr float sensorHeightMm=24.f;
+constexpr float pi=3.14159265358979323846f;
 
-Camera::Camera(const Vector3&e,const Vector3&l,const Vector3&u,float f):eye_(e),lookAt_(l),up_(u),fov_(f){updateBasis();}
+float focalLengthFromVerticalFov(float verticalFovDegrees){
+    if(!std::isfinite(verticalFovDegrees)||
+       verticalFovDegrees<=0.f||verticalFovDegrees>=180.f){
+        throw std::invalid_argument("Camera vertical FOV must be between 0 and 180 degrees.");
+    }
+    const float focalLength=
+        sensorHeightMm/(2.f*std::tan(verticalFovDegrees*pi/360.f));
+    if(!std::isfinite(focalLength)||focalLength<=0.f){
+        throw std::invalid_argument("Camera FOV does not produce a valid focal length.");
+    }
+    return focalLength;
+}
+}
+
+Camera::Camera():eye_(0,0,0),lookAt_(0,0,-5),up_(0,1,0),
+    focalLengthMm_(focalLengthFromVerticalFov(45.f)){updateBasis();}
+
+Camera::Camera(const Vector3&e,const Vector3&l,const Vector3&u,
+               float legacyVerticalFovDegrees):
+    eye_(e),lookAt_(l),up_(u),
+    focalLengthMm_(focalLengthFromVerticalFov(legacyVerticalFovDegrees)){
+    updateBasis();
+}
 
 void Camera::updateBasis(){
     w_ = (eye_-lookAt_).normalized();
@@ -24,7 +49,20 @@ Vector3 Camera::getUp()const{
     return up_;
 }
 
-bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upPoint){
+float Camera::getFocalLengthMm()const{
+    return focalLengthMm_;
+}
+
+bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upPoint,
+                     float focalLengthMm){
+    if(!std::isfinite(focalLengthMm)||focalLengthMm<=0.f){
+        return false;
+    }
+    const float halfHeight=sensorHeightMm/(2.f*focalLengthMm);
+    if(!std::isfinite(halfHeight)||halfHeight<=0.f){
+        return false;
+    }
+
     const Vector3 up=upPoint-eye;
     const Vector3 view=lookAt-eye;
     const float viewLength=view.length();
@@ -41,6 +79,7 @@ bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upP
     eye_=eye;
     lookAt_=lookAt;
     up_=up;
+    focalLengthMm_=focalLengthMm;
     updateBasis();
     return true;
 }
@@ -49,12 +88,11 @@ bool Camera::projectPoint(const Vector3& point,int width,int height,
                           float& pixelX,float& pixelY)const{
     if(width<=0||height<=0)return false;
 
-    constexpr float PI=3.14159265358979323846f;
     const Vector3 relative=point-eye_;
     const float depth=relative.dot(-w_);
     if(depth<=1e-8f)return false;
 
-    const float halfHeight=std::tan((fov_*PI/180.f)*.5f);
+    const float halfHeight=sensorHeightMm/(2.f*focalLengthMm_);
     const float halfWidth=static_cast<float>(width)/height*halfHeight;
     const float normalizedX=relative.dot(u_)/(depth*halfWidth);
     const float normalizedY=relative.dot(v_)/(depth*halfHeight);
@@ -81,22 +119,11 @@ void Camera::orbit(float yawDelta,float pitchDelta){
 
 Ray Camera::generateRay(int px,int py,int width,int height)const{
  // STUDENT TODO 2: gerar raio primario para o centro do pixel.
-    constexpr float PI = 3.14159265358979323846f;
     float  aspect      = float(width)/height;
-    float  hh          = std::tan((fov_*PI/180.f)*.5f);
+    float  hh          = sensorHeightMm/(2.f*focalLengthMm_);
     float  hw          = aspect*hh;
     float  sx          = ((px+.5f)/width)*2.f - 1.f;
     float  sy          = 1.f - ((py+.5f)/height)*2.f;
-    /*
-    float  hj          = std::tan((fov_*PI/180.f)*.5f)*std::abs(eye_.z)*2.f;
-    float  wj          = aspect*hj;
-    float  deltax      = wj/width;
-    float  deltay      = hj/height;
-    float  cpx = -wj/2.f + deltax/2.f + px*deltax;
-    float  cpy = -hj/2.f + deltay/2.f + py*deltay;
-    float  cpz =  lookAt_.z;
-    Vector3 dr = Vector3(cpx-eye_.x, cpy-eye_.y, cpz-eye_.z);
-    return Ray(eye_,dr);
-     */
+
     return Ray(eye_,(-w_)+u_*(sx*hw)+v_*(sy*hh));
 }
