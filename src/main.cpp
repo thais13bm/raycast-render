@@ -161,7 +161,9 @@ int main(int argc, char* argv[])
                 renderer.render(scene, target);
             },
             [&scene, &renderer](int pixelX, int pixelY, int width, int height) {
-                const Ray ray=scene.camera.generateRay(pixelX,pixelY,width,height);
+                const Ray ray=scene.camera.generateRay(pixelX,pixelY,width,height,
+                                                        scene.janela.getJanela().x,
+                                                        scene.janela.getJanela().y);
                 const Renderer::IntersectionTrace trace=
                     renderer.traceClosestHit(scene,ray);
                 scene.selectedObjectIndex.reset();

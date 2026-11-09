@@ -5,7 +5,7 @@ camera
 50
 
 janela
-4. 4. -3.5
+4. 3. -3.5
 
 ambient
 0.5 0.5 0.5

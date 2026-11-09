@@ -117,13 +117,15 @@ void Camera::orbit(float yawDelta,float pitchDelta){
     updateBasis();
 }
 
-Ray Camera::generateRay(int px,int py,int width,int height)const{
- // STUDENT TODO 2: gerar raio primario para o centro do pixel.
-    float  aspect      = float(width)/height;
-    float  hh          = sensorHeightMm/(2.f*focalLengthMm_);
-    float  hw          = aspect*hh;
-    float  sx          = ((px+.5f)/width)*2.f - 1.f;
-    float  sy          = 1.f - ((py+.5f)/height)*2.f;
+Ray Camera::generateRay(int px, int py, int width, int height, float windowWidth_, float windowHeight_) const
+{
+    float xmin = -windowWidth_ / 2.f;
+    float ymin = -windowHeight_ / 2.f;
 
-    return Ray(eye_,(-w_)+u_*(sx*hw)+v_*(sy*hh));
+    float sx = xmin + (px + 0.5f) * windowWidth_ / width;
+    float sy = windowHeight_ / 2.f - (py + 0.5f) * windowHeight_ / height;
+
+    Vector3 direction = -w_ * focalLengthMm_ + u_ * sx + v_ * sy;
+
+    return Ray(eye_, direction);
 }

@@ -17,5 +17,5 @@ public:
                  float focalLengthMm);
     void orbit(float yawDelta,float pitchDelta);
     bool projectPoint(const Vector3&,int width,int height,float& pixelX,float& pixelY)const;
-    Ray generateRay(int,int,int,int)const;
+    Ray generateRay(int,int,int,int,float,float)const;
 };
