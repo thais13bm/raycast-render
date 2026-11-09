@@ -80,6 +80,7 @@ private:
 
 public:
     void render(const Scene&,Framebuffer&)const;
+    void renderFixedCamera(const Scene&,Framebuffer&)const;
     IntersectionTrace traceClosestHit(const Scene&,const Ray&)const;
     PhongTrace tracePhong(const Scene&,const Ray&,const HitRecord&)const;
 };

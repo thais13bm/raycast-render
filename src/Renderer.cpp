@@ -139,7 +139,24 @@ Renderer::PhongTrace Renderer::tracePhong(const Scene&s,const Ray&r,const HitRec
     evaluatePhong(s,r,h,&trace);
     return trace;
 }
+
+
 void Renderer::render(const Scene&s,Framebuffer&fb)const{
+
+    for (int y=0; y<fb.height();++y)
+    {
+    
+        for(int x=0;x<fb.width();++x){
+            // coordenadas de camera
+            Ray       r = s.camera.generateRay(x,y,fb.width(),fb.height());
+            
+            HitRecord h;
+            fb.setPixel(x,y,closestHit(s,r,h)?shade(s,r,h):s.background);
+        }
+    }
+}
+
+void Renderer::renderFixedCamera(const Scene&s,Framebuffer&fb)const{
  // STUDENT TODO 6: loop sobre pixels.
     float wj = s.janela.getJanela().x; //2.f;
     float hj = s.janela.getJanela().y; //2.f;
@@ -159,11 +176,9 @@ void Renderer::render(const Scene&s,Framebuffer&fb)const{
             dr = cm - s.camera.getEye();
             dr = dr.normalized();
 
-            // coordenadas de camera
-            Ray       r = s.camera.generateRay(x,y,fb.width(),fb.height());
-            
+           
             //se quiser camera fixa
-            //Ray r = Ray(s.camera.getEye(), dr);
+            Ray r = Ray(s.camera.getEye(), dr);
             
             HitRecord h;
             fb.setPixel(x,y,closestHit(s,r,h)?shade(s,r,h):s.background);
