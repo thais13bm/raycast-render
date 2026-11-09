@@ -143,14 +143,12 @@ Renderer::PhongTrace Renderer::tracePhong(const Scene&s,const Ray&r,const HitRec
 
 void Renderer::render(const Scene&s,Framebuffer&fb)const{
 
-    float wj = s.janela.getJanela().x; //2.f;
-    float hj = s.janela.getJanela().y; //2.f;
     for (int y=0; y<fb.height();++y)
     {
     
         for(int x=0;x<fb.width();++x){
             // coordenadas de camera
-            Ray       r = s.camera.generateRay(x,y,fb.width(),fb.height(),wj,hj);
+            Ray       r = s.camera.generateRay(x,y,fb.width(),fb.height());
             
             HitRecord h;
             fb.setPixel(x,y,closestHit(s,r,h)?shade(s,r,h):s.background);

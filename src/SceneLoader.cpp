@@ -168,6 +168,11 @@ Scene SceneLoader::loadFromFile(const std::string&f){
     std::ifstream in(f);
     if(!in) throw std::runtime_error("Nao abriu: "+f);
     Scene s;
+    const auto setCameraWindow=[&s](){
+        const Vector3 window=s.janela.getJanela();
+        if(!s.camera.setWindow(Vector3(0.f,0.f,0.f),window.x,window.y))
+            throw std::runtime_error("Dimensoes da janela devem ser positivas.");
+    };
     std::string t;
     std::string pending;
     bool hasPending=false;
@@ -207,9 +212,11 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             float verticalFovDegrees;
             in>>verticalFovDegrees;
             s.camera = Camera(e,l,u,verticalFovDegrees);
+            setCameraWindow();
         }else if(activeCustom.empty()&&t=="janela"){
             auto  j=v3(in);
             s.janela = Janela(j);
+            setCameraWindow();
         }else if(activeCustom.empty()&&t=="ambient"){
             s.ambientLight=col(in);
         }else if(activeCustom.empty()&&t=="background"){

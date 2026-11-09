@@ -22,12 +22,14 @@ float focalLengthFromVerticalFov(float verticalFovDegrees){
 }
 
 Camera::Camera():eye_(0,0,0),lookAt_(0,0,-5),up_(0,1,0),
-    focalLengthMm_(focalLengthFromVerticalFov(45.f)){updateBasis();}
+    focalLengthMm_(focalLengthFromVerticalFov(45.f)),
+    windowCenter_(0,0,0),windowWidth_(1.f),windowHeight_(1.f){updateBasis();}
 
 Camera::Camera(const Vector3&e,const Vector3&l,const Vector3&u,
                float legacyVerticalFovDegrees):
     eye_(e),lookAt_(l),up_(u),
-    focalLengthMm_(focalLengthFromVerticalFov(legacyVerticalFovDegrees)){
+    focalLengthMm_(legacyVerticalFovDegrees),
+    windowCenter_(0,0,0),windowWidth_(1.f),windowHeight_(1.f){
     updateBasis();
 }
 
@@ -51,6 +53,30 @@ Vector3 Camera::getUp()const{
 
 float Camera::getFocalLengthMm()const{
     return focalLengthMm_;
+}
+
+Vector3 Camera::getWindowCenter()const{
+    return windowCenter_;
+}
+
+float Camera::getWindowWidth()const{
+    return windowWidth_;
+}
+
+float Camera::getWindowHeight()const{
+    return windowHeight_;
+}
+
+bool Camera::setWindow(const Vector3& center,float width,float height){
+    if(!std::isfinite(center.x)||!std::isfinite(center.y)||
+       !std::isfinite(width)||width<=0.f||
+       !std::isfinite(height)||height<=0.f){
+        return false;
+    }
+    windowCenter_=center;
+    windowWidth_=width;
+    windowHeight_=height;
+    return true;
 }
 
 bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upPoint,
@@ -117,15 +143,19 @@ void Camera::orbit(float yawDelta,float pitchDelta){
     updateBasis();
 }
 
-Ray Camera::generateRay(int px, int py, int width, int height, float windowWidth_, float windowHeight_) const
+Ray Camera::generateRay(int px,int py,int width,int height)const
 {
-    float xmin = -windowWidth_ / 2.f;
-    float ymin = -windowHeight_ / 2.f;
+    float xmin = windowCenter_.x - windowWidth_ / 2.f;
+    float ymin = windowCenter_.y - windowHeight_ / 2.f;
 
     float sx = xmin + (px + 0.5f) * windowWidth_ / width;
-    float sy = windowHeight_ / 2.f - (py + 0.5f) * windowHeight_ / height;
+    float sy = ymin + windowHeight_ -
+               (py + 0.5f) * windowHeight_ / height;
 
-    Vector3 direction = -w_ * focalLengthMm_ + u_ * sx + v_ * sy;
+    Vector3 direction =
+        -w_ * focalLengthMm_ +
+         u_ * sx +
+         v_ * sy;
 
     return Ray(eye_, direction);
 }
