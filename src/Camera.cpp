@@ -22,13 +22,13 @@ float focalLengthFromVerticalFov(float verticalFovDegrees){
 }
 
 Camera::Camera():eye_(0,0,0),lookAt_(0,0,-5),up_(0,1,0),
-    focalLengthMm_(focalLengthFromVerticalFov(45.f)),
+    focalLength_(focalLengthFromVerticalFov(45.f)),
     windowCenter_(0,0,0),windowWidth_(1.f),windowHeight_(1.f){updateBasis();}
 
 Camera::Camera(const Vector3&e,const Vector3&l,const Vector3&u,
                float legacyVerticalFovDegrees):
     eye_(e),lookAt_(l),up_(u),
-    focalLengthMm_(legacyVerticalFovDegrees),
+    focalLength_(legacyVerticalFovDegrees),
     windowCenter_(0,0,0),windowWidth_(1.f),windowHeight_(1.f){
     updateBasis();
 }
@@ -51,8 +51,8 @@ Vector3 Camera::getUp()const{
     return up_;
 }
 
-float Camera::getFocalLengthMm()const{
-    return focalLengthMm_;
+float Camera::getfocalLength()const{
+    return focalLength_;
 }
 
 Vector3 Camera::getWindowCenter()const{
@@ -80,11 +80,11 @@ bool Camera::setWindow(const Vector3& center,float width,float height){
 }
 
 bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upPoint,
-                     float focalLengthMm){
-    if(!std::isfinite(focalLengthMm)||focalLengthMm<=0.f){
+                     float focalLength){
+    if(!std::isfinite(focalLength)||focalLength<=0.f){
         return false;
     }
-    const float halfHeight=sensorHeightMm/(2.f*focalLengthMm);
+    const float halfHeight=sensorHeightMm/(2.f*focalLength);
     if(!std::isfinite(halfHeight)||halfHeight<=0.f){
         return false;
     }
@@ -105,7 +105,7 @@ bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upP
     eye_=eye;
     lookAt_=lookAt;
     up_=up;
-    focalLengthMm_=focalLengthMm;
+    focalLength_=focalLength;
     updateBasis();
     return true;
 }
@@ -118,7 +118,7 @@ bool Camera::projectPoint(const Vector3& point,int width,int height,
     const float depth=relative.dot(-w_);
     if(depth<=1e-8f)return false;
 
-    const float halfHeight=sensorHeightMm/(2.f*focalLengthMm_);
+    const float halfHeight=sensorHeightMm/(2.f*focalLength_);
     const float halfWidth=static_cast<float>(width)/height*halfHeight;
     const float normalizedX=relative.dot(u_)/(depth*halfWidth);
     const float normalizedY=relative.dot(v_)/(depth*halfHeight);
@@ -153,7 +153,7 @@ Ray Camera::generateRay(int px,int py,int width,int height)const
                (py + 0.5f) * windowHeight_ / height;
 
     Vector3 direction =
-        -w_ * focalLengthMm_ +
+        -w_ * focalLength_ +
          u_ * sx +
          v_ * sy;
 
