@@ -3,6 +3,7 @@
 #include <exception>
 #include <filesystem>
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 #include "SceneLoader.h"
@@ -226,14 +227,29 @@ int main(int argc, char* argv[])
                     eye,
                     scene.camera.getLookAt(),
                     eye+scene.camera.getUp(),
-                    scene.camera.getfocalLength()
+                    scene.camera.getfocalLength(),
+                    scene.camera.getWindowCenter(),
+                    scene.camera.getWindowWidth(),
+                    scene.camera.getWindowHeight()
                 };
             },
             [&scene](const Display::CameraPose& pose) {
+                if(!std::isfinite(pose.windowCenter.x)||
+                   !std::isfinite(pose.windowCenter.y)||
+                   !std::isfinite(pose.windowWidth)||pose.windowWidth<=0.f||
+                   !std::isfinite(pose.windowHeight)||pose.windowHeight<=0.f){
+                    return std::string(
+                        "O centro deve ser finito e a largura e altura da janela devem ser positivas.");
+                }
                 if(!scene.camera.setPose(
                        pose.eye,pose.atPoint,pose.upPoint,pose.focalLength)){
                     return std::string(
                         "Informe pontos que definam uma orientacao valida e uma distancia focal positiva.");
+                }
+                if(!scene.camera.setWindow(
+                       pose.windowCenter,pose.windowWidth,pose.windowHeight)){
+                    return std::string(
+                        "O centro deve ser finito e a largura e altura da janela devem ser positivas.");
                 }
                 return std::string();
             },

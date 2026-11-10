@@ -13,6 +13,9 @@ public:
         Vector3 atPoint;
         Vector3 upPoint;
         float focalLength;
+        Vector3 windowCenter;
+        float windowWidth;
+        float windowHeight;
     };
 
     struct TransformRequest {

@@ -231,6 +231,9 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     float cameraAtPoint[3]={0.f,0.f,-1.f};
     float cameraUpPoint[3]={0.f,1.f,0.f};
     float camerafocalLength=50.f;
+    float cameraWindowCenter[2]={0.f,0.f};
+    float cameraWindowWidth=1.f;
+    float cameraWindowHeight=1.f;
     bool hasTrace=false;
     bool openCamera=false;
     bool openCalculator=false;
@@ -352,6 +355,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 cameraUpPoint[1]=pose.upPoint.y;
                 cameraUpPoint[2]=pose.upPoint.z;
                 camerafocalLength=pose.focalLength;
+                cameraWindowCenter[0]=pose.windowCenter.x;
+                cameraWindowCenter[1]=pose.windowCenter.y;
+                cameraWindowWidth=pose.windowWidth;
+                cameraWindowHeight=pose.windowHeight;
                 cameraError.clear();
                 openCamera=true;
             }
@@ -369,13 +376,17 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             openCalculator=false;
         }
 
-        ImGui::SetNextWindowSize(ImVec2(430.f,0.f),ImGuiCond_Appearing);
+        ImGui::SetNextWindowSize(ImVec2(620.f,0.f),ImGuiCond_Appearing);
         if(ImGui::BeginPopupModal("Camera",nullptr,ImGuiWindowFlags_NoSavedSettings)){
             ImGui::InputFloat3("Eye",cameraEye,"%.3f");
             ImGui::InputFloat3("At point",cameraAtPoint,"%.3f");
             ImGui::InputFloat3("Up point",cameraUpPoint,"%.3f");
-            ImGui::InputFloat("Distancia focal (mm)",&camerafocalLength,
+            ImGui::InputFloat("Distancia focal",&camerafocalLength,
                               0.1f,1.f,"%.2f");
+            ImGui::SeparatorText("Janela");
+            ImGui::InputFloat2("Centro (x, y)",cameraWindowCenter,"%.3f");
+            ImGui::InputFloat("Largura",&cameraWindowWidth,0.1f,1.f,"%.3f");
+            ImGui::InputFloat("Altura",&cameraWindowHeight,0.1f,1.f,"%.3f");
             if(!cameraError.empty()){
                 ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
                                    cameraError.c_str());
@@ -385,7 +396,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                     {cameraEye[0],cameraEye[1],cameraEye[2]},
                     {cameraAtPoint[0],cameraAtPoint[1],cameraAtPoint[2]},
                     {cameraUpPoint[0],cameraUpPoint[1],cameraUpPoint[2]},
-                    camerafocalLength
+                    camerafocalLength,
+                    {cameraWindowCenter[0],cameraWindowCenter[1],0.f},
+                    cameraWindowWidth,
+                    cameraWindowHeight
                 };
                 cameraError=callbacks.setCameraPose(pose);
                 if(cameraError.empty()){
