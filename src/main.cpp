@@ -44,7 +44,7 @@ static fs::path getDefaultScenePath()
     fs::path projectDirectory = sourceFile.parent_path().parent_path();
 
 
-    return projectDirectory/ "scenes"/ "teste_perspectiva.txt";
+    return projectDirectory/ "scenes"/ "study.txt";
 }
 
 
