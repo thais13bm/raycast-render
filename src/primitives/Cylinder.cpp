@@ -1,5 +1,6 @@
 #include "Cylinder.h"
 #include "Plane.h"
+#include "SceneFormat.h"
 #include <cmath>
 #include <iomanip>
 #include <sstream>
@@ -74,6 +75,15 @@ std::string Cylinder::debugDescription()const{
     out<<std::fixed<<std::setprecision(4)<<"Cilindro | base=("<<baseCenter_.x<<", "<<baseCenter_.y<<", "<<baseCenter_.z
        <<"), eixo=("<<axis_.x<<", "<<axis_.y<<", "<<axis_.z<<"), raio="<<radius_<<", altura="<<height_;
     return out.str();
+}
+
+void Cylinder::writeSceneFormat(std::ostream& output)const{
+    output<<"cylinder\n";
+    writeSceneVector(output,baseCenter_);
+    writeSceneVector(output,axis_);
+    output<<radius_<<' '<<height_<<'\n';
+    writeSceneMaterial(output,material_);
+    output<<(hasCaps_?1:0)<<"\n\n";
 }
 
 bool Cylinder::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,

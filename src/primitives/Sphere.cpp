@@ -1,4 +1,5 @@
 #include "Sphere.h"
+#include "SceneFormat.h"
 #include <cmath>
 #include <sstream>
 #include <iomanip>
@@ -25,6 +26,13 @@ std::string Sphere::debugDescription()const{
     out<<std::fixed<<std::setprecision(4)<<"Esfera | centro=("<<center_.x<<", "<<center_.y<<", "<<center_.z
        <<"), raio="<<radius_;
     return out.str();
+}
+
+void Sphere::writeSceneFormat(std::ostream& output)const{
+    output<<"sphere\n";
+    writeSceneVector(output,center_);
+    output<<radius_<<'\n';
+    writeSceneMaterial(output,material_);
 }
 
 bool Sphere::intersect(const Ray&ray,float tMin,float tMax,HitRecord&hit,

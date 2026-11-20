@@ -217,6 +217,13 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             auto  j=v3(in);
             s.janela = Janela(j);
             setCameraWindow();
+        }else if(activeCustom.empty()&&t=="cameraWindow"){
+            const Vector3 center=v3(in);
+            float width,height;
+            if(!(in>>width>>height)||
+               !s.camera.setWindow(center,width,height)){
+                throw std::runtime_error("Janela da camera invalida.");
+            }
         }else if(activeCustom.empty()&&t=="ambient"){
             s.ambientLight=col(in);
         }else if(activeCustom.empty()&&t=="background"){
@@ -304,10 +311,10 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             float n;
             in>>n;
             std::string next;
+            std::string texturePath;
             TextureMatrix texture;
             if(in>>next){
                 if(next=="texture"){
-                    std::string texturePath;
                     in>>texturePath;
                     const std::filesystem::path relativePath=sceneDirectory/texturePath;
                     const std::filesystem::path projectPath=sceneDirectory.parent_path()/texturePath;
@@ -321,7 +328,8 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             }
             addObjectWithOptionalTransformations(
                 *destination,in,pending,hasPending,
-                std::make_shared<Plane>(point,normal,Material(ka,kd,ks,n),texture));
+                std::make_shared<Plane>(
+                    point,normal,Material(ka,kd,ks,n),texture,texturePath));
         }else{
             const auto custom=customDefinitions.find(t);
             if(custom!=customDefinitions.end()){

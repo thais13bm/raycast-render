@@ -10,13 +10,16 @@ class Plane: public Object{
     Vector3 textureV_;
     Material material_;
     TextureMatrix texture_;
+    std::string texturePath_;
     void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;
     void transformGeometryGlobal(const Matrix4&) override;
 public:
     Plane(const Vector3&,const Vector3&,const Material&);
-    Plane(const Vector3&,const Vector3&,const Material&,const TextureMatrix&);
+    Plane(const Vector3&,const Vector3&,const Material&,const TextureMatrix&,
+          const std::string& texturePath={});
     Plane(const Vector3&,const Vector3&,const Vector3&);
     std::shared_ptr<Object> clone()const override;
     bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const override;
     std::string debugDescription()const override;
+    void writeSceneFormat(std::ostream& output)const override;
 };

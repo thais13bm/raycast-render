@@ -1,4 +1,5 @@
 #include "Mesh.h"
+#include "SceneFormat.h"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -135,6 +136,22 @@ std::string Mesh::debugDescription()const{
     std::ostringstream out;
     out<<"Malha | vertices="<<vertices_.size()<<", arestas="<<edges_.size()<<", faces="<<faces_.size();
     return out.str();
+}
+
+void Mesh::writeSceneFormat(std::ostream& output)const{
+    output<<"mesh\n";
+    for(const MeshVertex& vertex:vertices_){
+        output<<"v ";
+        writeSceneVector(output,vertex.position);
+    }
+    for(const MeshFace& face:faces_){
+        output<<"f "<<face.vertexIds[0]+1<<' '
+              <<face.vertexIds[1]+1<<' '
+              <<face.vertexIds[2]+1<<'\n';
+    }
+    output<<"endmesh\n";
+    writeSceneMaterial(output,material_);
+    output<<'\n';
 }
 
 const MeshVertex& Mesh::vertexById(int id)const{

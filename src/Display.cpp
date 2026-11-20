@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -235,6 +236,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     float cameraWindowWidth=1.f;
     float cameraWindowHeight=1.f;
     bool hasTrace=false;
+    bool openSave=false;
     bool openCamera=false;
     bool openCalculator=false;
     bool copyCalculatorContents=false;
@@ -256,6 +258,9 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     std::string transformError;
     std::string inputError;
     std::string cameraError;
+    std::string saveError;
+    char savePath[1024]={};
+    std::snprintf(savePath,sizeof(savePath),"%s",callbacks.defaultSavePath.c_str());
     Renderer::IntersectionTrace trace;
 
     while(!glfwWindowShouldClose(window)){
@@ -343,6 +348,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         glPixelZoom(1.f,1.f);
 
         if(ImGui::BeginMainMenuBar()){
+            if(ImGui::Button("SALVAR")){
+                saveError.clear();
+                openSave=true;
+            }
             if(ImGui::Button("CAMERA")){
                 const CameraPose pose=callbacks.cameraPose();
                 cameraEye[0]=pose.eye.x;
@@ -367,6 +376,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             }
             ImGui::EndMainMenuBar();
         }
+        if(openSave){
+            ImGui::OpenPopup("Salvar cena");
+            openSave=false;
+        }
         if(openCamera){
             ImGui::OpenPopup("Camera");
             openCamera=false;
@@ -374,6 +387,25 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         if(openCalculator){
             ImGui::OpenPopup("Calculadora de interseccao");
             openCalculator=false;
+        }
+
+        ImGui::SetNextWindowSize(ImVec2(620.f,0.f),ImGuiCond_Appearing);
+        if(ImGui::BeginPopupModal("Salvar cena",nullptr,ImGuiWindowFlags_NoSavedSettings)){
+            ImGui::InputText("Arquivo",savePath,sizeof(savePath));
+            ImGui::TextWrapped("A extensao .txt sera adicionada automaticamente se necessario.");
+            if(!saveError.empty()){
+                ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
+                                   saveError.c_str());
+            }
+            if(ImGui::Button("SALVAR")){
+                saveError=callbacks.saveScene(savePath);
+                if(saveError.empty())ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if(ImGui::Button("CANCELAR")){
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
         }
 
         ImGui::SetNextWindowSize(ImVec2(620.f,0.f),ImGuiCond_Appearing);

@@ -1,5 +1,6 @@
 #include "Cone.h"
 #include "Plane.h"
+#include "SceneFormat.h"
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
@@ -67,6 +68,15 @@ std::string Cone::debugDescription()const{
     out<<std::fixed<<std::setprecision(4)<<"Cone | base=("<<baseCenter_.x<<", "<<baseCenter_.y<<", "<<baseCenter_.z
        <<"), eixo=("<<axis_.x<<", "<<axis_.y<<", "<<axis_.z<<"), raio="<<radius_<<", altura="<<height_;
     return out.str();
+}
+
+void Cone::writeSceneFormat(std::ostream& output)const{
+    output<<"cone\n";
+    writeSceneVector(output,baseCenter_);
+    writeSceneVector(output,axis_);
+    output<<radius_<<' '<<height_<<'\n';
+    writeSceneMaterial(output,material_);
+    output<<(hasBase_?1:0)<<"\n\n";
 }
 
 bool Cone::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,

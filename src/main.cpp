@@ -10,6 +10,7 @@
 #include "Framebuffer.h"
 #include "Renderer.h"
 #include "Display.h"
+#include "SceneSaver.h"
 
 
 namespace fs = std::filesystem;
@@ -44,7 +45,7 @@ static fs::path getDefaultScenePath()
     fs::path projectDirectory = sourceFile.parent_path().parent_path();
 
 
-    return projectDirectory/ "scenes"/ "projeto_final.txt";
+    return projectDirectory/ "scenes"/ "projeto_final_salva.txt";
 }
 
 
@@ -263,6 +264,16 @@ int main(int argc, char* argv[])
             },
             [&scene, &renderer](const Ray& ray, const HitRecord& hit) {
                 return renderer.tracePhong(scene, ray, hit);
+            },
+            (sceneFile.parent_path()/
+             (sceneFile.stem().string()+"_salva.txt")).string(),
+            [&scene](const std::string& path) {
+                try{
+                    SceneSaver::saveToFile(scene,path);
+                    return std::string();
+                }catch(const std::exception& error){
+                    return std::string(error.what());
+                }
             }
         };
 

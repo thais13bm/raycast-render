@@ -17,4 +17,5 @@ public:
     std::shared_ptr<Object> clone()const override;
     bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const override;
     std::string debugDescription()const override;
+    void writeSceneFormat(std::ostream& output)const override;
 };

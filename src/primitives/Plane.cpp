@@ -1,4 +1,5 @@
 #include "Plane.h"
+#include "SceneFormat.h"
 #include <cmath>
 #include <iomanip>
 #include <sstream>
@@ -14,8 +15,9 @@ Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material
     point_(point),normal_(normal.normalized()),material_(material){}
 
 Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material,
-             const TextureMatrix& texture):
-    point_(point),normal_(normal.normalized()),material_(material),texture_(texture){
+             const TextureMatrix& texture,const std::string& texturePath):
+    point_(point),normal_(normal.normalized()),material_(material),texture_(texture),
+    texturePath_(texturePath){
     const Vector3 reference=std::fabs(normal_.y)<0.999f?Vector3(0,1,0):Vector3(1,0,0);
     textureU_=reference.cross(normal_).normalized();
     textureV_=normal_.cross(textureU_).normalized();
@@ -55,6 +57,15 @@ std::string Plane::debugDescription()const{
     out<<std::fixed<<std::setprecision(4)<<"Plano | ponto=("<<point_.x<<", "<<point_.y<<", "<<point_.z
        <<"), normal=("<<normal_.x<<", "<<normal_.y<<", "<<normal_.z<<")";
     return out.str();
+}
+
+void Plane::writeSceneFormat(std::ostream& output)const{
+    output<<"plane\n";
+    writeSceneVector(output,point_);
+    writeSceneVector(output,normal_);
+    writeSceneMaterial(output,material_);
+    if(!texturePath_.empty())output<<"texture "<<texturePath_<<'\n';
+    output<<'\n';
 }
 
 bool Plane::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,

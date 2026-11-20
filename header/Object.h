@@ -3,6 +3,7 @@
 #include "Ray.h"
 #include "HitRecord.h"
 #include <memory>
+#include <iosfwd>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,7 @@ public:
     virtual std::shared_ptr<Object> clone()const=0;
     virtual bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const=0;
     virtual std::string debugDescription()const;
+    virtual void writeSceneFormat(std::ostream& output)const=0;
 
     void setTranslation(float x,float y,float z);
     void setScale(float x,float y,float z);

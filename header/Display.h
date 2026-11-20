@@ -41,6 +41,8 @@ public:
         std::function<bool(const Vector3&,float&,float&)> projectPoint;
         std::function<Renderer::IntersectionTrace(const Ray&)> traceClosestHit;
         std::function<Renderer::PhongTrace(const Ray&, const HitRecord&)> tracePhong;
+        std::string defaultSavePath;
+        std::function<std::string(const std::string&)> saveScene;
     };
 
     static void show(
