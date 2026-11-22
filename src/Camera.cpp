@@ -89,7 +89,7 @@ bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upP
         return false;
     }
 
-    const Vector3 up=upPoint-eye;
+    const Vector3 up=upPoint.normalized();
     const Vector3 view=lookAt-eye;
     const float viewLength=view.length();
     const float upLength=up.length();

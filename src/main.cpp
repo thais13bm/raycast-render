@@ -227,7 +227,7 @@ int main(int argc, char* argv[])
                 return Display::CameraPose{
                     eye,
                     scene.camera.getLookAt(),
-                    eye+scene.camera.getUp(),
+                    scene.camera.getUp(),
                     scene.camera.getfocalLength(),
                     scene.camera.getWindowCenter(),
                     scene.camera.getWindowWidth(),
