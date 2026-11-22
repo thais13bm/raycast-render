@@ -110,6 +110,8 @@ bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upP
     return true;
 }
 
+// tentativa para projetar o eixo de rotação arbitrário na tela, para que o usuário possa ver o eixo de rotação
+// necessario corrigir, pois esta usando sensorheight e nao a altura da janela de visualizacao
 bool Camera::projectPoint(const Vector3& point,int width,int height,
                           float& pixelX,float& pixelY)const{
     if(width<=0||height<=0)return false;
