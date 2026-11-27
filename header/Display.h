@@ -27,6 +27,9 @@ public:
         Vector3 axisEnd{0.0f, 1.0f, 0.0f};
         float axisDegrees = 0.0f;
         Vector3 shear;
+        bool useMirror = false;
+        Vector3 mirrorPoint;
+        Vector3 mirrorNormal{0.0f, 1.0f, 0.0f};
     };
 
     struct Callbacks {

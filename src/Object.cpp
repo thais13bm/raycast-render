@@ -45,6 +45,10 @@ void Object::rotateAroundAxis(const Ray& axis,float degrees){
     transformGeometryGlobal(Matrix4::rotationAroundAxis(axis,degrees));
 }
 
+void Object::mirrorRelativeToPlane(const Vector3& point,const Vector3& normal){
+    transformGeometryGlobal(Matrix4::mirrorRelativeToPlane(point,normal));
+}
+
 void Object::setShear(float x,float y,float z){
     if(!supportsShear())
         throw std::logic_error(

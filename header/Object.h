@@ -36,6 +36,7 @@ public:
     // Applies X, then Y, then Z shear angles around the mesh's minimum corner.
     void setShear(float x,float y,float z);
     void rotateAroundAxis(const Ray& axis,float degrees);
+    void mirrorRelativeToPlane(const Vector3& point,const Vector3& normal);
     virtual bool supportsShear()const;
     // Bakes the pending transform matrices into the object's geometry.
     void applyTransformations();

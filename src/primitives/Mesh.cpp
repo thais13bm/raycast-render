@@ -130,6 +130,20 @@ void Mesh::transformGeometryGlobal(const Matrix4& transformation){
     for(auto& vertex:vertices_){
         vertex.position=transformation.multiplyPoint(vertex.position);
     }
+
+    // Se a transformação global inverteu a orientação da malha, inverta a ordem dos vértices de cada face. (reflexao)
+    const float determinant=
+        transformation(0,0)*(transformation(1,1)*transformation(2,2)-
+                             transformation(1,2)*transformation(2,1))-
+        transformation(0,1)*(transformation(1,0)*transformation(2,2)-
+                             transformation(1,2)*transformation(2,0))+
+        transformation(0,2)*(transformation(1,0)*transformation(2,1)-
+                             transformation(1,1)*transformation(2,0));
+    if(determinant<0.0f){
+        for(auto& face:faces_){
+            std::swap(face.vertexIds[1],face.vertexIds[2]);
+        }
+    }
 }
 
 std::string Mesh::debugDescription()const{

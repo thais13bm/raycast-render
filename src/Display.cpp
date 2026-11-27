@@ -253,6 +253,9 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     float axisStart[3]={0.f,0.f,0.f};
     float axisEnd[3]={0.f,1.f,0.f};
     float axisDegrees=0.f;
+    float mirrorPoint[3]={0.f,0.f,0.f};
+    float mirrorNormal[3]={0.f,1.f,0.f};
+    bool useMirror=false;
     int rotationMode=0;
     bool showArbitraryAxis=true;
     std::string transformError;
@@ -291,6 +294,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             std::fill_n(scale,3,1.f);
             std::fill_n(rotation,3,0.f);
             axisDegrees=0.f;
+            useMirror=false;
             transformError.clear();
             callbacks.render(framebuffer);
             previewActive=false;
@@ -471,6 +475,12 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             ImGui::TextWrapped(
                 "A escala permitida pode depender do tipo de primitiva.");
             ImGui::Spacing();
+            ImGui::Checkbox("Espelhar",&useMirror);
+            if(useMirror){
+                vectorControls("Ponto do plano",mirrorPoint);
+                vectorControls("Normal do plano",mirrorNormal);
+            }
+            ImGui::Spacing();
             ImGui::TextUnformatted("Rotacao");
             const char* rotationModes[]={"Eixos XYZ","Eixo arbitrario"};
             ImGui::SetNextItemWidth(-1.f);
@@ -497,11 +507,15 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                     {axisStart[0],axisStart[1],axisStart[2]},
                     {axisEnd[0],axisEnd[1],axisEnd[2]},
                     axisDegrees,
-                    {shear[0],shear[1],shear[2]}
+                    {shear[0],shear[1],shear[2]},
+                    useMirror,
+                    {mirrorPoint[0],mirrorPoint[1],mirrorPoint[2]},
+                    {mirrorNormal[0],mirrorNormal[1],mirrorNormal[2]}
                 };
                 transformError=callbacks.applyTransform(request);
                 if(transformError.empty()){
                     if(request.useArbitraryAxis)showArbitraryAxis=false;
+                    useMirror=false;
                     std::fill_n(translation,3,0.f);
                     std::fill_n(scale,3,1.f);
                     std::fill_n(shear,3,0.f);

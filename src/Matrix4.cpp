@@ -41,6 +41,32 @@ Matrix4 Matrix4::scale(float x, float y, float z) {
     return result;
 }
 
+Matrix4 Matrix4::mirrorRelativeToPlane(const Vector3& pointOnPlane,
+                                      const Vector3& planeNormal) {
+    const float normalLength = std::hypot(
+        planeNormal.x, planeNormal.y, planeNormal.z);
+    if (!std::isfinite(normalLength) || normalLength < 1.0e-8f) {
+        throw std::invalid_argument(
+            "Plane normal must be finite and non-zero.");
+    }
+
+    const Vector3 normal = planeNormal / normalLength;
+    Matrix4 householder;
+    const float components[] = {normal.x, normal.y, normal.z};
+    for (std::size_t row = 0; row < 3; ++row) {
+        for (std::size_t column = 0; column < 3; ++column) {
+            householder(row, column) -=
+                2.0f * components[row] * components[column];
+        }
+    }
+
+    const Matrix4 toPlaneOrigin = translation(
+        -pointOnPlane.x, -pointOnPlane.y, -pointOnPlane.z);
+    const Matrix4 fromPlaneOrigin = translation(
+        pointOnPlane.x, pointOnPlane.y, pointOnPlane.z);
+    return fromPlaneOrigin * householder * toPlaneOrigin;
+}
+
 Matrix4 Matrix4::rotationX(float degrees) {
     if (!std::isfinite(degrees)) {
         throw std::invalid_argument("Rotation angle must be finite.");
@@ -163,6 +189,7 @@ Matrix4 Matrix4::rotationAroundAxis(const Ray& axis, float degrees) {
            worldToCamera * toOrigin;
 }
 
+// Rotacao de um vetor "from" para um vetor "to" usando o metodo de quaternion.
 Matrix4 Matrix4::rotationFromTo(const Vector3& from, const Vector3& to) {
     const float fromLength = std::hypot(from.x, from.y, from.z);
     const float toLength = std::hypot(to.x, to.y, to.z);

@@ -200,6 +200,10 @@ int main(int argc, char* argv[])
                     if(request.useArbitraryAxis){
                         Matrix4::rotationAroundAxis(arbitraryAxis,request.axisDegrees);
                     }
+                    if(request.useMirror){
+                        Matrix4::mirrorRelativeToPlane(
+                            request.mirrorPoint,request.mirrorNormal);
+                    }
                     if(request.shear.x!=0.f||request.shear.y!=0.f||
                        request.shear.z!=0.f){
                         object.setShear(
@@ -216,6 +220,10 @@ int main(int argc, char* argv[])
                     object.applyTransformations();
                     if(request.useArbitraryAxis){
                         object.rotateAroundAxis(arbitraryAxis,request.axisDegrees);
+                    }
+                    if(request.useMirror){
+                        object.mirrorRelativeToPlane(
+                            request.mirrorPoint,request.mirrorNormal);
                     }
                     return std::string();
                 }catch(const std::exception& error){

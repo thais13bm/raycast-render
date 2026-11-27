@@ -20,6 +20,9 @@ public:
     static Matrix4 shearX(float degrees);
     static Matrix4 shearY(float degrees);
     static Matrix4 shearZ(float degrees);
+
+    static Matrix4 mirrorRelativeToPlane(const Vector3& pointOnPlane, const Vector3& planeNormal);
+
     // Applies X, then Y, then Z to column vectors.
     static Matrix4 rotationXYZ(const Vector3& degrees);
     static Matrix4 rotationAroundAxis(const Ray& axis, float degrees);
