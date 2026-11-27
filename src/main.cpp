@@ -11,6 +11,10 @@
 #include "Renderer.h"
 #include "Display.h"
 #include "SceneSaver.h"
+#include "Cone.h"
+#include "Cylinder.h"
+#include "Mesh.h"
+#include "Sphere.h"
 
 
 namespace fs = std::filesystem;
@@ -288,6 +292,71 @@ int main(int argc, char* argv[])
             [&scene](const std::string& path) {
                 try{
                     SceneSaver::saveToFile(scene,path);
+                    return std::string();
+                }catch(const std::exception& error){
+                    return std::string(error.what());
+                }
+            },
+            [&scene](const Display::AddObjectRequest& request) {
+                const auto finiteVector=[](const Vector3& value) {
+                    return std::isfinite(value.x)&&std::isfinite(value.y)&&
+                        std::isfinite(value.z);
+                };
+                const auto finiteColor=[](const Color& value) {
+                    return std::isfinite(value.r)&&std::isfinite(value.g)&&
+                        std::isfinite(value.b);
+                };
+                if(!finiteVector(request.position)||!finiteVector(request.axis)||
+                   !finiteVector(request.size)||!finiteColor(request.material.ka)||
+                   !finiteColor(request.material.kd)||!finiteColor(request.material.ks)||
+                   !std::isfinite(request.material.shininess)||request.material.shininess<=0.f){
+                    return std::string("Informe valores finitos e shininess maior que zero.");
+                }
+
+                try{
+                    std::shared_ptr<Object> object;
+                    switch(request.type){
+                    case Display::AddObjectType::Sphere:
+                        if(!std::isfinite(request.radius)||request.radius<=0.f)
+                            return std::string("O raio deve ser finito e maior que zero.");
+                        object=std::make_shared<Sphere>(
+                            request.position,request.radius,request.material);
+                        break;
+                    case Display::AddObjectType::Cylinder:
+                    case Display::AddObjectType::Cone:{
+                        if(!std::isfinite(request.radius)||request.radius<=0.f||
+                           !std::isfinite(request.height)||request.height<=0.f)
+                            return std::string("Raio e altura devem ser finitos e maiores que zero.");
+                        const float axisLength=request.axis.length();
+                        if(!std::isfinite(axisLength)||axisLength<=1e-8f)
+                            return std::string("O eixo deve ter comprimento maior que zero.");
+                        if(request.type==Display::AddObjectType::Cylinder){
+                            object=std::make_shared<Cylinder>(
+                                request.position,request.axis,request.radius,
+                                request.height,request.material,request.closed);
+                        }else{
+                            object=std::make_shared<Cone>(
+                                request.position,request.axis,request.radius,
+                                request.height,request.material,request.closed);
+                        }
+                        break;
+                    }
+                    case Display::AddObjectType::Mesh:{
+                        if(request.size.x<=0.f||request.size.y<=0.f||request.size.z<=0.f)
+                            return std::string("As dimensoes da mesh devem ser maiores que zero.");
+                        const std::shared_ptr<Mesh> mesh=makeUnitCubeMesh(request.material);
+                        mesh->setScale(request.size.x,request.size.y,request.size.z);
+                        mesh->setTranslation(
+                            request.position.x,request.position.y,request.position.z);
+                        mesh->applyTransformations();
+                        object=mesh;
+                        break;
+                    }
+                    default:
+                        return std::string("Tipo de objeto desconhecido.");
+                    }
+                    scene.objects.push_back(std::move(object));
+                    scene.selectedObjectIndex=scene.objects.size()-1;
                     return std::string();
                 }catch(const std::exception& error){
                     return std::string(error.what());

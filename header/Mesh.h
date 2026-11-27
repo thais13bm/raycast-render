@@ -46,3 +46,5 @@ public:
     std::string debugDescription()const override;
     void writeSceneFormat(std::ostream& output)const override;
 };
+
+std::shared_ptr<Mesh> makeUnitCubeMesh(const Material& material);

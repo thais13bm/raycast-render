@@ -136,34 +136,6 @@ static int objVertexIndex(const std::string& token,std::size_t vertexCount){
     return static_cast<int>(vertexCount)+index;
 }
 
-static std::shared_ptr<Mesh> makeUnitCube(const Material& material){
-    std::vector<MeshVertex> vertices{
-        {0,{0.0f,0.0f,0.0f}},
-        {1,{1.0f,0.0f,0.0f}},
-        {2,{1.0f,0.0f,1.0f}},
-        {3,{0.0f,0.0f,1.0f}},
-        {4,{0.0f,1.0f,0.0f}},
-        {5,{1.0f,1.0f,0.0f}},
-        {6,{1.0f,1.0f,1.0f}},
-        {7,{0.0f,1.0f,1.0f}}
-    };
-    std::vector<MeshFace> faces{
-        {0,{0,1,2}},
-        {1,{0,2,3}},
-        {2,{4,6,5}},
-        {3,{4,7,6}},
-        {4,{0,5,1}},
-        {5,{0,4,5}},
-        {6,{1,6,2}},
-        {7,{1,5,6}},
-        {8,{2,7,3}},
-        {9,{2,6,7}},
-        {10,{3,4,0}},
-        {11,{3,7,4}}
-    };
-    return std::make_shared<Mesh>(std::move(vertices),std::move(faces),material);
-}
-
 Scene SceneLoader::loadFromFile(const std::string&f){
     std::ifstream in(f);
     if(!in) throw std::runtime_error("Nao abriu: "+f);
@@ -271,7 +243,7 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             float n;
             in>>n;
             addObjectWithOptionalTransformations(
-                *destination,in,pending,hasPending,makeUnitCube(Material(ka,kd,ks,n)));
+                *destination,in,pending,hasPending,makeUnitCubeMesh(Material(ka,kd,ks,n)));
         }else if(t=="mesh"){
             std::vector<MeshVertex> vertices;
             std::vector<MeshFace> faces;

@@ -238,10 +238,23 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     int cameraProjection=0;
     float cameraAlpha=45.f;
     float cameraTheta=45.f;
+    Display::AddObjectType addObjectType=Display::AddObjectType::Sphere;
+    float addObjectPosition[3]={0.f,0.f,0.f};
+    float addObjectAxis[3]={0.f,1.f,0.f};
+    float addObjectSize[3]={1.f,1.f,1.f};
+    float addObjectRadius=1.f;
+    float addObjectHeight=2.f;
+    bool addObjectClosed=true;
+    float materialKa[3]={0.1f,0.1f,0.1f};
+    float materialKd[3]={0.7f,0.7f,0.7f};
+    float materialKs[3]={1.f,1.f,1.f};
+    float materialShininess=32.f;
+    std::string addObjectError;
     bool hasTrace=false;
     bool openSave=false;
     bool openCamera=false;
     bool openCalculator=false;
+    bool openAddObject=false;
     bool copyCalculatorContents=false;
     bool draggingCamera=false;
     bool previewActive=false;
@@ -355,6 +368,42 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         glPixelZoom(1.f,1.f);
 
         if(ImGui::BeginMainMenuBar()){
+            if(ImGui::BeginMenu("ADICIONAR")){
+                bool selectedType=false;
+                if(ImGui::MenuItem("Esfera")){
+                    addObjectType=Display::AddObjectType::Sphere;
+                    selectedType=true;
+                }
+                if(ImGui::MenuItem("Cilindro")){
+                    addObjectType=Display::AddObjectType::Cylinder;
+                    selectedType=true;
+                }
+                if(ImGui::MenuItem("Cone")){
+                    addObjectType=Display::AddObjectType::Cone;
+                    selectedType=true;
+                }
+                if(ImGui::MenuItem("Mesh (cubo)")){
+                    addObjectType=Display::AddObjectType::Mesh;
+                    selectedType=true;
+                }
+                if(selectedType){
+                    std::fill_n(addObjectPosition,3,0.f);
+                    addObjectAxis[0]=0.f;
+                    addObjectAxis[1]=1.f;
+                    addObjectAxis[2]=0.f;
+                    std::fill_n(addObjectSize,3,1.f);
+                    addObjectRadius=1.f;
+                    addObjectHeight=2.f;
+                    addObjectClosed=true;
+                    materialKa[0]=materialKa[1]=materialKa[2]=0.1f;
+                    materialKd[0]=materialKd[1]=materialKd[2]=0.7f;
+                    materialKs[0]=materialKs[1]=materialKs[2]=1.f;
+                    materialShininess=32.f;
+                    addObjectError.clear();
+                    openAddObject=true;
+                }
+                ImGui::EndMenu();
+            }
             if(ImGui::Button("SALVAR")){
                 saveError.clear();
                 openSave=true;
@@ -386,6 +435,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             }
             ImGui::EndMainMenuBar();
         }
+        if(openAddObject){
+            ImGui::OpenPopup("Adicionar objeto");
+            openAddObject=false;
+        }
         if(openSave){
             ImGui::OpenPopup("Salvar cena");
             openSave=false;
@@ -397,6 +450,63 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         if(openCalculator){
             ImGui::OpenPopup("Calculadora de interseccao");
             openCalculator=false;
+        }
+
+        ImGui::SetNextWindowSize(ImVec2(620.f,0.f),ImGuiCond_Appearing);
+        if(ImGui::BeginPopupModal("Adicionar objeto",nullptr,ImGuiWindowFlags_NoSavedSettings)){
+            if(addObjectType==Display::AddObjectType::Sphere){
+                ImGui::InputFloat3("Centro",addObjectPosition,"%.3f");
+                ImGui::InputFloat("Raio",&addObjectRadius,0.1f,1.f,"%.3f");
+            }else if(addObjectType==Display::AddObjectType::Cylinder||
+                     addObjectType==Display::AddObjectType::Cone){
+                ImGui::InputFloat3("Centro da base",addObjectPosition,"%.3f");
+                ImGui::InputFloat3("Eixo",addObjectAxis,"%.3f");
+                ImGui::InputFloat("Raio",&addObjectRadius,0.1f,1.f,"%.3f");
+                ImGui::InputFloat("Altura",&addObjectHeight,0.1f,1.f,"%.3f");
+                ImGui::Checkbox(addObjectType==Display::AddObjectType::Cylinder?
+                                    "Incluir tampas":"Incluir base",
+                                &addObjectClosed);
+            }else{
+                ImGui::InputFloat3("Posicao",addObjectPosition,"%.3f");
+                ImGui::InputFloat3("Dimensoes",addObjectSize,"%.3f");
+            }
+
+            ImGui::SeparatorText("Material");
+            ImGui::ColorEdit3("Ka (ambiente)",materialKa);
+            ImGui::ColorEdit3("Kd (difuso)",materialKd);
+            ImGui::ColorEdit3("Ks (especular)",materialKs);
+            ImGui::InputFloat("Shininess",&materialShininess,1.f,5.f,"%.2f");
+            if(!addObjectError.empty()){
+                ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
+                                   addObjectError.c_str());
+            }
+            if(ImGui::Button("ADICIONAR")){
+                const Display::AddObjectRequest request{
+                    addObjectType,
+                    Vector3(addObjectPosition[0],addObjectPosition[1],addObjectPosition[2]),
+                    Vector3(addObjectAxis[0],addObjectAxis[1],addObjectAxis[2]),
+                    Vector3(addObjectSize[0],addObjectSize[1],addObjectSize[2]),
+                    addObjectRadius,
+                    addObjectHeight,
+                    addObjectClosed,
+                    Material(
+                        Color(materialKa[0],materialKa[1],materialKa[2]),
+                        Color(materialKd[0],materialKd[1],materialKd[2]),
+                        Color(materialKs[0],materialKs[1],materialKs[2]),
+                        materialShininess)
+                };
+                addObjectError=callbacks.addObject(request);
+                if(addObjectError.empty()){
+                    callbacks.render(framebuffer);
+                    previewActive=false;
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::SameLine();
+            if(ImGui::Button("CANCELAR")){
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
         }
 
         ImGui::SetNextWindowSize(ImVec2(620.f,0.f),ImGuiCond_Appearing);

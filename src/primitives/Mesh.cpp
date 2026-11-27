@@ -94,6 +94,34 @@ Mesh::Mesh(std::vector<MeshVertex> vertices,std::vector<MeshFace> faces,const Ma
     edges_=buildEdges(faces_);
 }
 
+std::shared_ptr<Mesh> makeUnitCubeMesh(const Material& material){
+    std::vector<MeshVertex> vertices{
+        {0,{0.0f,0.0f,0.0f}},
+        {1,{1.0f,0.0f,0.0f}},
+        {2,{1.0f,0.0f,1.0f}},
+        {3,{0.0f,0.0f,1.0f}},
+        {4,{0.0f,1.0f,0.0f}},
+        {5,{1.0f,1.0f,0.0f}},
+        {6,{1.0f,1.0f,1.0f}},
+        {7,{0.0f,1.0f,1.0f}}
+    };
+    std::vector<MeshFace> faces{
+        {0,{0,1,2}},
+        {1,{0,2,3}},
+        {2,{4,6,5}},
+        {3,{4,7,6}},
+        {4,{0,5,1}},
+        {5,{0,4,5}},
+        {6,{1,6,2}},
+        {7,{1,5,6}},
+        {8,{2,7,3}},
+        {9,{2,6,7}},
+        {10,{3,4,0}},
+        {11,{3,7,4}}
+    };
+    return std::make_shared<Mesh>(std::move(vertices),std::move(faces),material);
+}
+
 std::shared_ptr<Object> Mesh::clone()const{
     return std::make_shared<Mesh>(*this);
 }

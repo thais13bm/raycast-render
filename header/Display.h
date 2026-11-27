@@ -2,6 +2,7 @@
 
 #include "Camera.h"
 #include "Framebuffer.h"
+#include "Material.h"
 #include "Renderer.h"
 #include <functional>
 #include <string>
@@ -36,6 +37,24 @@ public:
         Vector3 mirrorNormal{0.0f, 1.0f, 0.0f};
     };
 
+    enum class AddObjectType {
+        Sphere,
+        Cylinder,
+        Cone,
+        Mesh
+    };
+
+    struct AddObjectRequest {
+        AddObjectType type;
+        Vector3 position;
+        Vector3 axis{0.0f, 1.0f, 0.0f};
+        Vector3 size{1.0f, 1.0f, 1.0f};
+        float radius = 1.0f;
+        float height = 2.0f;
+        bool closed = true;
+        Material material;
+    };
+
     struct Callbacks {
         std::function<void(float, float, Framebuffer&)> orbitCamera;
         std::function<void(Framebuffer&)> render;
@@ -50,6 +69,7 @@ public:
         std::function<Renderer::PhongTrace(const Ray&, const HitRecord&)> tracePhong;
         std::string defaultSavePath;
         std::function<std::string(const std::string&)> saveScene;
+        std::function<std::string(const AddObjectRequest&)> addObject;
     };
 
     static void show(
