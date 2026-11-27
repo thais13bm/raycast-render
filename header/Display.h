@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Camera.h"
 #include "Framebuffer.h"
 #include "Renderer.h"
 #include <functional>
@@ -16,6 +17,9 @@ public:
         Vector3 windowCenter;
         float windowWidth;
         float windowHeight;
+        Camera::Projection projection;
+        float alpha;
+        float theta;
     };
 
     struct TransformRequest {

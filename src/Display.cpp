@@ -235,6 +235,9 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     float cameraWindowCenter[2]={0.f,0.f};
     float cameraWindowWidth=1.f;
     float cameraWindowHeight=1.f;
+    int cameraProjection=0;
+    float cameraAlpha=45.f;
+    float cameraTheta=45.f;
     bool hasTrace=false;
     bool openSave=false;
     bool openCamera=false;
@@ -372,6 +375,9 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 cameraWindowCenter[1]=pose.windowCenter.y;
                 cameraWindowWidth=pose.windowWidth;
                 cameraWindowHeight=pose.windowHeight;
+                cameraProjection=pose.projection==Camera::Projection::Parallel?1:0;
+                cameraAlpha=pose.alpha;
+                cameraTheta=pose.theta;
                 cameraError.clear();
                 openCamera=true;
             }
@@ -423,6 +429,17 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             ImGui::InputFloat2("Centro (x, y)",cameraWindowCenter,"%.3f");
             ImGui::InputFloat("Largura",&cameraWindowWidth,0.1f,1.f,"%.3f");
             ImGui::InputFloat("Altura",&cameraWindowHeight,0.1f,1.f,"%.3f");
+            ImGui::SeparatorText("PROJECOES");
+            static const char* projectionOptions[]={"Perspectiva","Paralela"};
+            ImGui::Combo("Tipo",&cameraProjection,projectionOptions,2);
+            if(cameraProjection==1){
+                ImGui::InputFloat("Alfa (graus)",&cameraAlpha,1.f,5.f,"%.1f");
+                ImGui::TextWrapped(
+                    "Alfa orienta o desvio dos raios no plano da janela: 0 graus segue o eixo horizontal; 90 graus, o vertical.");
+                ImGui::InputFloat("Theta (graus)",&cameraTheta,1.f,5.f,"%.1f");
+                ImGui::TextWrapped(
+                    "Theta e a inclinacao dos raios em relacao ao plano da janela. 90 graus corresponde a projecao ortogonal; use um valor maior que 0 e ate 90.");
+            }
             if(!cameraError.empty()){
                 ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
                                    cameraError.c_str());
@@ -435,7 +452,12 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                     camerafocalLength,
                     {cameraWindowCenter[0],cameraWindowCenter[1],0.f},
                     cameraWindowWidth,
-                    cameraWindowHeight
+                    cameraWindowHeight,
+                    cameraProjection==1?
+                        Camera::Projection::Parallel:
+                        Camera::Projection::Perspective,
+                    cameraAlpha,
+                    cameraTheta
                 };
                 cameraError=callbacks.setCameraPose(pose);
                 if(cameraError.empty()){

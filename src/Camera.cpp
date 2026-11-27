@@ -23,13 +23,17 @@ float focalLengthFromVerticalFov(float verticalFovDegrees){
 
 Camera::Camera():eye_(0,0,0),lookAt_(0,0,-5),up_(0,1,0),
     focalLength_(focalLengthFromVerticalFov(45.f)),
-    windowCenter_(0,0,0),windowWidth_(1.f),windowHeight_(1.f){updateBasis();}
+    windowCenter_(0,0,0),windowWidth_(1.f),windowHeight_(1.f),
+    projection_(Projection::Perspective),projectionAlpha_(45.f),
+    projectionTheta_(45.f){updateBasis();}
 
 Camera::Camera(const Vector3&e,const Vector3&l,const Vector3&u,
                float legacyVerticalFovDegrees):
     eye_(e),lookAt_(l),up_(u),
     focalLength_(legacyVerticalFovDegrees),
-    windowCenter_(0,0,0),windowWidth_(1.f),windowHeight_(1.f){
+    windowCenter_(0,0,0),windowWidth_(1.f),windowHeight_(1.f),
+    projection_(Projection::Perspective),projectionAlpha_(45.f),
+    projectionTheta_(45.f){
     updateBasis();
 }
 
@@ -67,6 +71,18 @@ float Camera::getWindowHeight()const{
     return windowHeight_;
 }
 
+Camera::Projection Camera::getProjection()const{
+    return projection_;
+}
+
+float Camera::getProjectionAlpha()const{
+    return projectionAlpha_;
+}
+
+float Camera::getProjectionTheta()const{
+    return projectionTheta_;
+}
+
 bool Camera::setWindow(const Vector3& center,float width,float height){
     if(!std::isfinite(center.x)||!std::isfinite(center.y)||
        !std::isfinite(width)||width<=0.f||
@@ -76,6 +92,24 @@ bool Camera::setWindow(const Vector3& center,float width,float height){
     windowCenter_=center;
     windowWidth_=width;
     windowHeight_=height;
+    return true;
+}
+
+bool Camera::setProjection(Projection projection,float alpha,float theta){
+    if(projection!=Projection::Perspective&&projection!=Projection::Parallel){
+        return false;
+    }
+    if(projection==Projection::Parallel&&
+       (!std::isfinite(alpha)||!std::isfinite(theta)||
+        theta<=0.f||theta>90.f)){
+        return false;
+    }
+
+    projection_=projection;
+    if(projection==Projection::Parallel){
+        projectionAlpha_=alpha;
+        projectionTheta_=theta;
+    }
     return true;
 }
 
@@ -120,6 +154,22 @@ bool Camera::projectPoint(const Vector3& point,int width,int height,
     const float depth=relative.dot(-w_);
     if(depth<=1e-8f)return false;
 
+    if(projection_==Projection::Parallel){
+        const float thetaRadians=projectionTheta_*pi/180.f;
+        const float lateralDistance=
+            depth*std::cos(thetaRadians)/std::sin(thetaRadians);
+        const float alphaRadians=projectionAlpha_*pi/180.f;
+        const float sx=relative.dot(u_)-
+            lateralDistance*std::cos(alphaRadians);
+        const float sy=relative.dot(v_)-
+            lateralDistance*std::sin(alphaRadians);
+        const float xmin=windowCenter_.x-windowWidth_/2.f;
+        const float ymax=windowCenter_.y+windowHeight_/2.f;
+        pixelX=(sx-xmin)*width/windowWidth_;
+        pixelY=(ymax-sy)*height/windowHeight_;
+        return std::isfinite(pixelX)&&std::isfinite(pixelY);
+    }
+
     const float halfHeight=sensorHeightMm/(2.f*focalLength_);
     const float halfWidth=static_cast<float>(width)/height*halfHeight;
     const float normalizedX=relative.dot(u_)/(depth*halfWidth);
@@ -145,8 +195,14 @@ void Camera::orbit(float yawDelta,float pitchDelta){
     updateBasis();
 }
 
+// projecao perspectiva
 Ray Camera::generateRay(int px,int py,int width,int height)const
 {
+    if(projection_==Projection::Parallel){
+        return generateRay(px,py,width,height,
+                           projectionAlpha_,projectionTheta_);
+    }
+
     float xmin = windowCenter_.x - windowWidth_ / 2.f;
     float ymin = windowCenter_.y - windowHeight_ / 2.f;
 
@@ -160,4 +216,36 @@ Ray Camera::generateRay(int px,int py,int width,int height)const
          v_ * sy;
 
     return Ray(eye_, direction);
+}
+
+// Alfa e theta sao expressos em graus; theta e medido a partir do plano da janela.
+Ray Camera::generateRay(int px,int py,int width,int height,
+                        float alpha,float theta)const{
+    if(width<=0||height<=0){
+        throw std::invalid_argument("Image dimensions must be positive.");
+    }
+    if(!std::isfinite(alpha)||!std::isfinite(theta)||
+       theta<=0.f||theta>90.f){
+        throw std::invalid_argument(
+            "Oblique projection angles must be finite and theta must be in (0, 90].");
+    }
+
+    const float xmin=windowCenter_.x-windowWidth_/2.f;
+    const float ymin=windowCenter_.y-windowHeight_/2.f;
+    const float sx=xmin+(px+0.5f)*windowWidth_/width;
+    const float sy=ymin+windowHeight_-(py+0.5f)*windowHeight_/height;
+
+    const float alphaRadians=alpha*pi/180.f;
+    const float thetaRadians=theta*pi/180.f;
+    const float lateralScale=std::cos(thetaRadians);
+    
+    const Vector3 origin=eye_-w_*focalLength_+u_*sx+v_*sy;
+
+
+    const Vector3 direction=
+        u_*(lateralScale*std::cos(alphaRadians))+
+        v_*(lateralScale*std::sin(alphaRadians))-
+        w_*std::sin(thetaRadians);
+
+    return Ray(origin,direction);
 }

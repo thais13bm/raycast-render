@@ -45,7 +45,7 @@ static fs::path getDefaultScenePath()
     fs::path projectDirectory = sourceFile.parent_path().parent_path();
 
 
-    return projectDirectory/ "scenes"/ "teste_perspectiva.txt";
+    return projectDirectory/ "scenes"/ "projeto_final.txt";
 }
 
 
@@ -239,7 +239,10 @@ int main(int argc, char* argv[])
                     scene.camera.getfocalLength(),
                     scene.camera.getWindowCenter(),
                     scene.camera.getWindowWidth(),
-                    scene.camera.getWindowHeight()
+                    scene.camera.getWindowHeight(),
+                    scene.camera.getProjection(),
+                    scene.camera.getProjectionAlpha(),
+                    scene.camera.getProjectionTheta()
                 };
             },
             [&scene](const Display::CameraPose& pose) {
@@ -250,16 +253,23 @@ int main(int argc, char* argv[])
                     return std::string(
                         "O centro deve ser finito e a largura e altura da janela devem ser positivas.");
                 }
-                if(!scene.camera.setPose(
+                Camera updatedCamera=scene.camera;
+                if(!updatedCamera.setProjection(
+                       pose.projection,pose.alpha,pose.theta)){
+                    return std::string(
+                        "Para projecao paralela, alfa deve ser finito e theta deve estar entre 0 e 90 graus.");
+                }
+                if(!updatedCamera.setPose(
                        pose.eye,pose.atPoint,pose.upPoint,pose.focalLength)){
                     return std::string(
                         "Informe pontos que definam uma orientacao valida e uma distancia focal positiva.");
                 }
-                if(!scene.camera.setWindow(
+                if(!updatedCamera.setWindow(
                        pose.windowCenter,pose.windowWidth,pose.windowHeight)){
                     return std::string(
                         "O centro deve ser finito e a largura e altura da janela devem ser positivas.");
                 }
+                scene.camera=updatedCamera;
                 return std::string();
             },
             [&scene,framebufferWidth,framebufferHeight](
