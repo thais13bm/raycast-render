@@ -15,9 +15,12 @@ Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material
     point_(point),normal_(normal.normalized()),material_(material){}
 
 Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material,
-             const TextureMatrix& texture,const std::string& texturePath):
+             const TextureMatrix& texture,const std::string& texturePath,
+             float texturePatchSize):
     point_(point),normal_(normal.normalized()),material_(material),texture_(texture),
-    texturePath_(texturePath){
+    texturePath_(texturePath),texturePatchSize_(texturePatchSize){
+    if(!std::isfinite(texturePatchSize_)||texturePatchSize_<=0.f)
+        throw std::invalid_argument("O tamanho do patch da textura deve ser positivo.");
     const Vector3 reference=std::fabs(normal_.y)<0.999f?Vector3(0,1,0):Vector3(1,0,0);
     textureU_=reference.cross(normal_).normalized();
     textureV_=normal_.cross(textureU_).normalized();
@@ -64,7 +67,8 @@ void Plane::writeSceneFormat(std::ostream& output)const{
     writeSceneVector(output,point_);
     writeSceneVector(output,normal_);
     writeSceneMaterial(output,material_);
-    if(!texturePath_.empty())output<<"texture "<<texturePath_<<'\n';
+    if(!texturePath_.empty())
+        output<<"texture "<<texturePath_<<' '<<texturePatchSize_<<'\n';
     output<<'\n';
 }
 
@@ -112,8 +116,8 @@ bool Plane::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
         const float aspect=static_cast<float>(texture_[0].size())/
                             static_cast<float>(texture_.size());
         const Vector3 relative=hit.point-point_;
-        hit.u=relative.dot(textureU_);
-        hit.v=relative.dot(textureV_)*aspect;
+        hit.u=relative.dot(textureU_)/texturePatchSize_;
+        hit.v=(relative.dot(textureV_)/texturePatchSize_)*aspect;
         hit.texture=&texture_;
     }
     hit.object   = this;

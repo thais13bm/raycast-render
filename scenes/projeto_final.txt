@@ -25,6 +25,7 @@ plane
 0.85 0.72 0.52
 0.45 0.38 0.25
 3
+texture assets/xadrez.jpg
 
 
 # ----------------- objetos customizados (para usar mais de uma vez)

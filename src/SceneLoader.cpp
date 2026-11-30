@@ -11,6 +11,7 @@
 #include <memory>
 #include <stdexcept>
 #include <utility>
+#include <cmath>
 
 struct Transformation{
     char type;
@@ -285,14 +286,38 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             std::string next;
             std::string texturePath;
             TextureMatrix texture;
+            float texturePatchSize=100.f;
             if(in>>next){
                 if(next=="texture"){
-                    in>>texturePath;
+                    if(!(in>>texturePath))
+                        throw std::runtime_error("Caminho da textura ausente no plano.");
                     const std::filesystem::path relativePath=sceneDirectory/texturePath;
                     const std::filesystem::path projectPath=sceneDirectory.parent_path()/texturePath;
                     const std::filesystem::path resolvedPath=
                         std::filesystem::exists(relativePath)?relativePath:projectPath;
                     texture=TextureLoader::load(resolvedPath.string());
+                    std::string optionalPatchSize;
+                    if(in>>optionalPatchSize){
+                        std::size_t parsedLength=0;
+                        try{
+                            const float parsedSize=std::stof(optionalPatchSize,&parsedLength);
+                            if(parsedLength==optionalPatchSize.size()){
+                                if(!std::isfinite(parsedSize)||parsedSize<=0.f)
+                                    throw std::runtime_error(
+                                        "O tamanho do patch da textura deve ser positivo.");
+                                texturePatchSize=parsedSize;
+                            }else{
+                                pending=optionalPatchSize;
+                                hasPending=true;
+                            }
+                        }catch(const std::invalid_argument&){
+                            pending=optionalPatchSize;
+                            hasPending=true;
+                        }catch(const std::out_of_range&){
+                            throw std::runtime_error(
+                                "Tamanho do patch da textura fora do intervalo permitido.");
+                        }
+                    }
                 }else{
                     pending=next;
                     hasPending=true;
@@ -301,7 +326,8 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             addObjectWithOptionalTransformations(
                 *destination,in,pending,hasPending,
                 std::make_shared<Plane>(
-                    point,normal,Material(ka,kd,ks,n),texture,texturePath));
+                    point,normal,Material(ka,kd,ks,n),texture,texturePath,
+                    texturePatchSize));
         }else{
             const auto custom=customDefinitions.find(t);
             if(custom!=customDefinitions.end()){
