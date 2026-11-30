@@ -112,7 +112,7 @@ bool Plane::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
     hit.point    = ray.at(t);
     hit.normal   = normal_;
     hit.material = &material_;
-    if(!texture_.empty()){
+    if(!texture_.empty() && hit.point.x >=-500){
         const float aspect=static_cast<float>(texture_[0].size())/
                             static_cast<float>(texture_.size());
         const Vector3 relative=hit.point-point_;
