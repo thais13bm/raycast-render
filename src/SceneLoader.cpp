@@ -284,18 +284,32 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             float n;
             in>>n;
             std::string next;
-            std::string texturePath;
-            TextureMatrix texture;
-            float texturePatchSize=100.f;
-            if(in>>next){
+            std::vector<PlaneTextureLayer> textures;
+            while(true){
+                if(hasPending){
+                    next=pending;
+                    hasPending=false;
+                }else if(!(in>>next)){
+                    break;
+                }
+
+                if(!next.empty()&&next[0]=='#'){
+                    std::string comment;
+                    std::getline(in,comment);
+                    continue;
+                }
+
                 if(next=="texture"){
-                    if(!(in>>texturePath))
+                    PlaneTextureLayer layer;
+                    if(!(in>>layer.path))
                         throw std::runtime_error("Caminho da textura ausente no plano.");
-                    const std::filesystem::path relativePath=sceneDirectory/texturePath;
-                    const std::filesystem::path projectPath=sceneDirectory.parent_path()/texturePath;
+                    const std::filesystem::path relativePath=sceneDirectory/layer.path;
+                    const std::filesystem::path projectPath=
+                        sceneDirectory.parent_path()/layer.path;
                     const std::filesystem::path resolvedPath=
                         std::filesystem::exists(relativePath)?relativePath:projectPath;
-                    texture=TextureLoader::load(resolvedPath.string());
+                    layer.texture=TextureLoader::load(resolvedPath.string());
+
                     std::string optionalPatchSize;
                     if(in>>optionalPatchSize){
                         std::size_t parsedLength=0;
@@ -305,7 +319,7 @@ Scene SceneLoader::loadFromFile(const std::string&f){
                                 if(!std::isfinite(parsedSize)||parsedSize<=0.f)
                                     throw std::runtime_error(
                                         "O tamanho do patch da textura deve ser positivo.");
-                                texturePatchSize=parsedSize;
+                                layer.patchSize=parsedSize;
                             }else{
                                 pending=optionalPatchSize;
                                 hasPending=true;
@@ -318,16 +332,58 @@ Scene SceneLoader::loadFromFile(const std::string&f){
                                 "Tamanho do patch da textura fora do intervalo permitido.");
                         }
                     }
+                    textures.push_back(std::move(layer));
+                }else if(next=="textureRegion"){
+                    if(textures.empty())
+                        throw std::runtime_error(
+                            "A regiao da textura deve vir depois de uma textura no plano.");
+                    PlaneTextureLayer& layer=textures.back();
+                    if(layer.hasRegion)
+                        throw std::runtime_error(
+                            "Uma textura do plano nao pode ter mais de uma regiao.");
+                    std::string axis;
+                    std::string boundary;
+                    if(!(in>>axis>>boundary))
+                        throw std::runtime_error(
+                            "A regiao da textura deve informar eixo e limite.");
+                    if(axis!="x"&&axis!="y"&&axis!="z")
+                        throw std::runtime_error(
+                            "O eixo da regiao da textura deve ser x, y ou z.");
+                    std::size_t parsedLength=0;
+                    try{
+                        layer.regionBoundary=std::stof(boundary,&parsedLength);
+                    }catch(const std::invalid_argument&){
+                        throw std::runtime_error(
+                            "O limite da regiao da textura deve ser numerico.");
+                    }catch(const std::out_of_range&){
+                        throw std::runtime_error(
+                            "O limite da regiao da textura esta fora do intervalo permitido.");
+                    }
+                    if(parsedLength!=boundary.size()||
+                       !std::isfinite(layer.regionBoundary))
+                        throw std::runtime_error(
+                            "O limite da regiao da textura deve ser numerico e finito.");
+                    layer.hasRegion=true;
+                    layer.regionAxis=axis[0];
+                    std::string direction;
+                    if(in>>direction){
+                        if(direction=="below"){
+                            layer.below=true;
+                        }else{
+                            pending=direction;
+                            hasPending=true;
+                        }
+                    }
                 }else{
                     pending=next;
                     hasPending=true;
+                    break;
                 }
             }
             addObjectWithOptionalTransformations(
                 *destination,in,pending,hasPending,
                 std::make_shared<Plane>(
-                    point,normal,Material(ka,kd,ks,n),texture,texturePath,
-                    texturePatchSize));
+                    point,normal,Material(ka,kd,ks,n),std::move(textures)));
         }else{
             const auto custom=customDefinitions.find(t);
             if(custom!=customDefinitions.end()){

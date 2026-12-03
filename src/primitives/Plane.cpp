@@ -4,6 +4,7 @@
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 static Vector3 normalFromPoints(const Vector3& first,const Vector3& second,const Vector3& third){
     Vector3 normal = (second-first).cross(third-first);
@@ -17,10 +18,22 @@ Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material
 Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material,
              const TextureMatrix& texture,const std::string& texturePath,
              float texturePatchSize):
-    point_(point),normal_(normal.normalized()),material_(material),texture_(texture),
-    texturePath_(texturePath),texturePatchSize_(texturePatchSize){
-    if(!std::isfinite(texturePatchSize_)||texturePatchSize_<=0.f)
-        throw std::invalid_argument("O tamanho do patch da textura deve ser positivo.");
+    Plane(point,normal,material,
+          std::vector<PlaneTextureLayer>{{texture,texturePath,texturePatchSize}}){}
+
+Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material,
+             std::vector<PlaneTextureLayer> textures):
+    point_(point),normal_(normal.normalized()),material_(material),
+    textures_(std::move(textures)){
+    for(const PlaneTextureLayer& layer:textures_){
+        if(!std::isfinite(layer.patchSize)||layer.patchSize<=0.f)
+            throw std::invalid_argument("O tamanho do patch da textura deve ser positivo.");
+        if(layer.hasRegion&&
+           (layer.regionAxis!='x'&&layer.regionAxis!='y'&&layer.regionAxis!='z'))
+            throw std::invalid_argument("O eixo da regiao da textura deve ser x, y ou z.");
+        if(layer.hasRegion&&!std::isfinite(layer.regionBoundary))
+            throw std::invalid_argument("O limite da regiao da textura deve ser finito.");
+    }
     const Vector3 reference=std::fabs(normal_.y)<0.999f?Vector3(0,1,0):Vector3(1,0,0);
     textureU_=reference.cross(normal_).normalized();
     textureV_=normal_.cross(textureU_).normalized();
@@ -31,6 +44,18 @@ Plane::Plane(const Vector3& first,const Vector3& second,const Vector3& third):
 
 std::shared_ptr<Object> Plane::clone()const{
     return std::make_shared<Plane>(*this);
+}
+
+const PlaneTextureLayer* Plane::textureForPoint(const Vector3& point)const{
+    for(const PlaneTextureLayer& layer:textures_){
+        if(!layer.hasRegion)return &layer;
+        const float coordinate=layer.regionAxis=='x'?point.x:
+                              layer.regionAxis=='y'?point.y:point.z;
+        if(layer.below?coordinate<=layer.regionBoundary:
+                       coordinate>layer.regionBoundary)
+            return &layer;
+    }
+    return nullptr;
 }
 
 void Plane::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
@@ -67,8 +92,16 @@ void Plane::writeSceneFormat(std::ostream& output)const{
     writeSceneVector(output,point_);
     writeSceneVector(output,normal_);
     writeSceneMaterial(output,material_);
-    if(!texturePath_.empty())
-        output<<"texture "<<texturePath_<<' '<<texturePatchSize_<<'\n';
+    for(const PlaneTextureLayer& layer:textures_){
+        if(layer.path.empty())continue;
+        output<<"texture "<<layer.path<<' '<<layer.patchSize<<'\n';
+        if(layer.hasRegion){
+            output<<"textureRegion "<<layer.regionAxis<<' '
+                  <<layer.regionBoundary;
+            if(layer.below)output<<" below";
+            output<<'\n';
+        }
+    }
     output<<'\n';
 }
 
@@ -112,13 +145,17 @@ bool Plane::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
     hit.point    = ray.at(t);
     hit.normal   = normal_;
     hit.material = &material_;
-    if(!texture_.empty() && hit.point.x >=-500){
-        const float aspect=static_cast<float>(texture_[0].size())/
-                            static_cast<float>(texture_.size());
+    hit.u=0.f;
+    hit.v=0.f;
+    hit.texture=nullptr;
+    const PlaneTextureLayer* texture=textureForPoint(hit.point);
+    if(texture&&!texture->texture.empty()){
+        const float aspect=static_cast<float>(texture->texture[0].size())/
+                            static_cast<float>(texture->texture.size());
         const Vector3 relative=hit.point-point_;
-        hit.u=relative.dot(textureU_)/texturePatchSize_;
-        hit.v=(relative.dot(textureV_)/texturePatchSize_)*aspect;
-        hit.texture=&texture_;
+        hit.u=relative.dot(textureU_)/texture->patchSize;
+        hit.v=(relative.dot(textureV_)/texture->patchSize)*aspect;
+        hit.texture=&texture->texture;
     }
     hit.object   = this;
     if(details){
@@ -126,7 +163,7 @@ bool Plane::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
         line<<"P = O + t*D = ("<<hit.point.x<<", "<<hit.point.y<<", "<<hit.point.z
             <<"), normal da interseccao = ("<<hit.normal.x<<", "<<hit.normal.y<<", "<<hit.normal.z<<")";
         details->push_back(line.str());
-        if(!texture_.empty()){
+        if(hit.texture){
             line.str("");line.clear();
             line<<"Textura: u = "<<hit.u<<", v = "<<hit.v;
             details->push_back(line.str());

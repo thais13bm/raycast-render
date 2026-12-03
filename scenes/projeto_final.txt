@@ -26,6 +26,9 @@ plane
 0.15 0.15 0.15
 3
 texture assets/areia.jpg
+textureRegion x -500
+texture assets/mar3.jpg 300
+textureRegion x -500 below
 
 
 # ----------------- objetos customizados (para usar mais de uma vez)
