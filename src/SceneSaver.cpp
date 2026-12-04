@@ -43,9 +43,20 @@ void SceneSaver::saveToFile(const Scene& scene,const std::string& path){
     writeSceneColor(output,scene.background);
     output<<'\n';
 
-    for(const PointLight& light:scene.lights){
-        output<<"light\n";
-        writeSceneVector(output,light.position());
+    for(const Light& light:scene.lights){
+        output<<"light ";
+        if(light.type()==LightType::Point){
+            output<<"point\n";
+            writeSceneVector(output,*light.position());
+        }else if(light.type()==LightType::Spot){
+            output<<"spot\n";
+            writeSceneVector(output,*light.position());
+            writeSceneVector(output,*light.direction());
+            output<<*light.theta()<<'\n';
+        }else{
+            output<<"directional\n";
+            writeSceneVector(output,*light.direction());
+        }
         writeSceneColor(output,light.intensity());
         output<<'\n';
     }

@@ -24,7 +24,7 @@ set(RAYTRACER_SOURCES
     src/Material.cpp
     src/Matrix4.cpp
     src/Object.cpp
-    src/PointLight.cpp
+    src/Light.cpp
     src/Ray.cpp
     src/Renderer.cpp
     src/Scene.cpp

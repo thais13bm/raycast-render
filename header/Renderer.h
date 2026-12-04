@@ -1,6 +1,7 @@
 #pragma once
 #include "Scene.h"
 #include "Framebuffer.h"
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -37,10 +38,16 @@ public:
     };
 
     struct LightTrace{
-        Vector3 position;
+        LightType type=LightType::Point;
+        std::optional<Vector3> position;
+        std::optional<Vector3> lightDirection;
+        std::optional<float> theta;
         Color intensity;
         Vector3 toLight;
         float distance=0.f;
+        float attenuation=1.f;
+        bool active=true;
+        bool inSpotlight=true;
         Ray shadowRay;
         std::vector<ShadowStep> shadowSteps;
         bool inShadow=false;

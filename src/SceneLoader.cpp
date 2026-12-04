@@ -30,6 +30,37 @@ static Color col(std::istream&i){
     return{r,g,b};
 }
 
+static float parseLightCoordinate(const std::string& token){
+    std::size_t parsedLength=0;
+    float value;
+    try{
+        value=std::stof(token,&parsedLength);
+    }catch(const std::invalid_argument&){
+        throw std::runtime_error("Tipo de luz invalido: "+token);
+    }catch(const std::out_of_range&){
+        throw std::runtime_error("Coordenada da luz fora do intervalo permitido.");
+    }
+    if(parsedLength!=token.size()||!std::isfinite(value))
+        throw std::runtime_error("Coordenada da luz deve ser numerica e finita.");
+    return value;
+}
+
+static Vector3 readLightVector(std::istream& input,const std::string& attribute){
+    float x,y,z;
+    if(!(input>>x>>y>>z))
+        throw std::runtime_error("Dados incompletos para "+attribute+" da luz.");
+    if(!std::isfinite(x)||!std::isfinite(y)||!std::isfinite(z))
+        throw std::runtime_error("Os valores de "+attribute+" da luz devem ser finitos.");
+    return{x,y,z};
+}
+
+static Color readLightIntensity(std::istream& input){
+    float r,g,b;
+    if(!(input>>r>>g>>b))
+        throw std::runtime_error("Intensidade incompleta na luz.");
+    return{r,g,b};
+}
+
 static bool optionalBoolean(std::istream& input,std::string& pending,bool& hasPending,bool defaultValue){
     std::string token;
     if(!(input>>token))return defaultValue;
@@ -202,9 +233,33 @@ Scene SceneLoader::loadFromFile(const std::string&f){
         }else if(activeCustom.empty()&&t=="background"){
             s.background=col(in);
         }else if(activeCustom.empty()&&t=="light"){
-            auto p=v3(in);
-            auto c=col(in);
-            s.lights.emplace_back(p,c);
+            std::string lightType;
+            if(!(in>>lightType))
+                throw std::runtime_error("Tipo ou posicao ausente apos light.");
+            if(lightType=="point"){
+                auto p=readLightVector(in,"posicao");
+                auto c=readLightIntensity(in);
+                s.lights.emplace_back(p,c);
+            }else if(lightType=="spot"){
+                auto p=readLightVector(in,"posicao");
+                auto direction=readLightVector(in,"direcao");
+                float theta;
+                if(!(in>>theta))
+                    throw std::runtime_error("Theta ausente na luz Spot.");
+                auto c=readLightIntensity(in);
+                s.lights.push_back(Light::spot(p,direction,theta,c));
+            }else if(lightType=="directional"){
+                auto direction=readLightVector(in,"direcao");
+                auto c=readLightIntensity(in);
+                s.lights.push_back(Light::directional(direction,c));
+            }else{
+                const float x=parseLightCoordinate(lightType);
+                float y,z;
+                if(!(in>>y>>z)||!std::isfinite(y)||!std::isfinite(z))
+                    throw std::runtime_error("Posicao incompleta na luz pontual.");
+                auto c=readLightIntensity(in);
+                s.lights.emplace_back(Vector3(x,y,z),c);
+            }
         }else if(t=="sphere"){
             auto c=v3(in);
             float r;

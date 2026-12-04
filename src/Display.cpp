@@ -88,16 +88,37 @@ void showPhongDetails(const Renderer::PhongTrace& trace){
             const auto& light=trace.lights[index];
             ImGui::PushID(static_cast<int>(index));
             const std::string label="Luz "+std::to_string(index+1)+
-                (light.inShadow?" [em sombra]":" [visivel]");
+                (light.type==LightType::Spot&&!light.inSpotlight?" [fora do cone]":
+                 !light.active?" [sem direcao]":
+                 light.inShadow?" [em sombra]":" [visivel]");
             if(ImGui::TreeNode(label.c_str())){
-                ImGui::Text("Posicao da luz = %s; intensidade = %s",
-                            vectorText(light.position).c_str(),colorText(light.intensity).c_str());
-                ImGui::Text("Luz - P = %s; distancia = %.7g",
+                const char* typeName=light.type==LightType::Point?"Point":
+                    light.type==LightType::Spot?"Spot":"Directional";
+                ImGui::Text("Tipo = %s; intensidade = %s",
+                            typeName,colorText(light.intensity).c_str());
+                if(light.position){
+                    ImGui::Text("Posicao da luz = %s",
+                                vectorText(*light.position).c_str());
+                }
+                if(light.lightDirection){
+                    ImGui::Text("Direcao da luz = %s",
+                                vectorText(*light.lightDirection).c_str());
+                }
+                if(light.theta){
+                    ImGui::Text("Theta do cone = %.7g graus; atenuacao = %.7g",
+                                *light.theta,light.attenuation);
+                }
+                ImGui::Text("Vetor em direcao a luz = %s; distancia = %.7g",
                             vectorText(light.toLight).c_str(),light.distance);
                 ImGui::Text("Raio de sombra: origem = %s; direcao L = %s",
                             vectorText(light.shadowRay.origin).c_str(),vectorText(light.shadowRay.direction).c_str());
-                ImGui::Text("Intervalo de teste: tMin = epsilon = %.7g; tMax = distancia - epsilon = %.7g",
-                            trace.epsilon,light.distance-trace.epsilon);
+                if(light.type==LightType::Directional){
+                    ImGui::Text("Intervalo de teste: tMin = epsilon = %.7g; tMax = infinito",
+                                trace.epsilon);
+                }else{
+                    ImGui::Text("Intervalo de teste: tMin = epsilon = %.7g; tMax = distancia - epsilon = %.7g",
+                                trace.epsilon,light.distance-trace.epsilon);
+                }
 
                 if(ImGui::TreeNode("Interseccoes do raio de sombra")){
                     for(const auto& step:light.shadowSteps){
@@ -127,23 +148,29 @@ void showPhongDetails(const Renderer::PhongTrace& trace){
                     }
                     ImGui::TreePop();
                 }
-                ImGui::TextColored(light.inShadow?ImVec4(1.f,0.38f,0.35f,1.f)
-                                                   :ImVec4(0.40f,0.88f,0.58f,1.f),
-                                   "Resultado do teste de sombra: %s",
-                                   light.inShadow?"BLOQUEADO":"SEM BLOQUEIO");
-                if(light.inShadow){
+                if(light.type==LightType::Spot&&!light.inSpotlight){
+                    ImGui::Text("O ponto esta fora do cone da luz Spot.");
+                    ImGui::Text("Contribuicao direta: difusa = (0, 0, 0), especular = (0, 0, 0)");
+                }else if(!light.active){
+                    ImGui::Text("A posicao da luz coincide com o ponto sombreado.");
+                    ImGui::Text("Contribuicao direta: difusa = (0, 0, 0), especular = (0, 0, 0)");
+                }else if(light.inShadow){
+                    ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),
+                                       "Resultado do teste de sombra: BLOQUEADO");
                     ImGui::Text("Contribuicao direta: difusa = (0, 0, 0), especular = (0, 0, 0)");
                 }else{
+                    ImGui::TextColored(ImVec4(0.40f,0.88f,0.58f,1.f),
+                                       "Resultado do teste de sombra: SEM BLOQUEIO");
                     ImGui::Separator();
                     ImGui::Text("Difusa: N dot L = %.7g; max(0, N dot L) = %.7g",
                                 light.normalDotLight,light.diffuseFactor);
-                    ImGui::Text("Kd/albedo * intensidade * fator difuso = %s",
+                    ImGui::Text("Kd/albedo * intensidade * atenuacao * fator difuso = %s",
                                 colorText(light.diffuse).c_str());
                     ImGui::Text("R = normalize(2 * (N dot L) * N - L) = %s",
                                 vectorText(light.reflection).c_str());
                     ImGui::Text("max(0, R dot V) = %.7g; fator especular = pow(valor, shininess) = %.7g",
                                 light.reflectionDotView,light.specularFactor);
-                    ImGui::Text("Ks * intensidade * fator especular = %s",
+                    ImGui::Text("Ks * intensidade * atenuacao * fator especular = %s",
                                 colorText(light.specular).c_str());
                     ImGui::Text("Contribuicao da luz = difusa + especular = %s",
                                 colorText(light.contribution).c_str());

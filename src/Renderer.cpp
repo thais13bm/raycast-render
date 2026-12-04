@@ -4,6 +4,10 @@
 #include <iostream>
 #include <algorithm>
 
+namespace{
+constexpr float pi=3.14159265358979323846f;
+}
+
 static Color sampleTexture(const TextureMatrix& texture,float u,float v){
     const std::size_t height=texture.size();
     const std::size_t width=texture[0].size();
@@ -102,20 +106,40 @@ Color Renderer::evaluatePhong(const Scene&s,const Ray&r,const HitRecord&h,PhongT
 
     for (const auto&l:s.lights){
         LightTrace lightTrace;
+        lightTrace.type=l.type();
         lightTrace.position=l.position();
+        lightTrace.lightDirection=l.direction();
+        lightTrace.theta=l.theta();
         lightTrace.intensity=l.intensity();
-        lightTrace.toLight=l.position()-h.point;
-        lightTrace.distance=lightTrace.toLight.length();
+        if(l.type()==LightType::Directional){
+            lightTrace.toLight=-*l.direction();
+            lightTrace.distance=std::numeric_limits<float>::infinity();
+        }else{
+            lightTrace.toLight=*l.position()-h.point;
+            lightTrace.distance=lightTrace.toLight.length();
+            if(lightTrace.distance<=eps_){
+                lightTrace.active=false;
+                lightTrace.attenuation=0.f;
+            }
+        }
         lightTrace.direction=lightTrace.toLight.normalized();
+        if(l.type()==LightType::Spot&&lightTrace.inSpotlight){
+            const float spotCosine=(-lightTrace.direction).dot(*l.direction());
+            const float cutoffCosine=std::cos(*l.theta()*pi/180.f);
+            lightTrace.inSpotlight=spotCosine>=cutoffCosine;
+            lightTrace.attenuation=lightTrace.inSpotlight
+                ?std::max(0.f,spotCosine):0.f;
+        }
         lightTrace.shadowRay=Ray(h.point+N*eps_,lightTrace.direction);
 
-        for(std::size_t index=0;index<s.objects.size();++index){
+        for(std::size_t index=0;lightTrace.active&&lightTrace.inSpotlight&&index<s.objects.size();++index){
             const auto& object=s.objects[index];
             ShadowStep step;
             step.objectIndex=index;
             if(trace)step.objectDescription=object->debugDescription();
             step.tMin=eps_;
-            step.tMax=lightTrace.distance-eps_;
+            step.tMax=l.type()==LightType::Directional
+                ?std::numeric_limits<float>::infinity():lightTrace.distance-eps_;
             step.intersects=object->intersect(lightTrace.shadowRay,step.tMin,step.tMax,step.hit,
                                               trace?&step.calculationDetails:nullptr);
             if(step.intersects){
@@ -126,14 +150,16 @@ Color Renderer::evaluatePhong(const Scene&s,const Ray&r,const HitRecord&h,PhongT
             if(lightTrace.inShadow)break;
         }
 
-        if(!lightTrace.inShadow){
+        if(!lightTrace.inShadow&&lightTrace.active&&lightTrace.inSpotlight){
             lightTrace.normalDotLight=N.dot(lightTrace.direction);
             lightTrace.diffuseFactor=std::max(0.f,lightTrace.normalDotLight);
-            lightTrace.diffuse=(albedo*l.intensity())*lightTrace.diffuseFactor;
+            lightTrace.diffuse=(albedo*l.intensity())*
+                (lightTrace.diffuseFactor*lightTrace.attenuation);
             lightTrace.reflection=(2.f*N.dot(lightTrace.direction)*N-lightTrace.direction).normalized();
             lightTrace.reflectionDotView=std::max(0.f,lightTrace.reflection.dot(V));
             lightTrace.specularFactor=std::pow(lightTrace.reflectionDotView,m.shininess);
-            lightTrace.specular=(m.ks*l.intensity())*lightTrace.specularFactor;
+            lightTrace.specular=(m.ks*l.intensity())*
+                (lightTrace.specularFactor*lightTrace.attenuation);
             lightTrace.contribution=lightTrace.diffuse+lightTrace.specular;
             out+=lightTrace.contribution;
         }
