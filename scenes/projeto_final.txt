@@ -27,7 +27,7 @@ plane
 3
 texture assets/areia.jpg
 textureRegion x -500
-texture assets/beiramar2.jpg 200
+texture assets/beiramar3.png 200
 textureRegion x -550 
 
 
