@@ -5,11 +5,11 @@ camera
 10
 
 janela
-16 10 -3.5
+10 10 -3.5
 
 cameraWindow
 0 0 0
-16 10
+10 10
 
 ambient
 0.1 0.1 0.1
@@ -716,6 +716,6 @@ cylinder
 1
 
 guitarra
-T 210 35 30
+T 205 35 30
 S 5 5 5
 R -25 0 0

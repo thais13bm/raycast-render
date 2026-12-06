@@ -61,7 +61,7 @@ int main(int argc, char* argv[])
         // Resolução da imagem
         // -----------------------------------------------------
 
-        constexpr int WIDTH  = 800;
+        constexpr int WIDTH  = 500;
         constexpr int HEIGHT = 500;
         constexpr float FRAMEBUFFER_RESOLUTION_SCALE = (1.0f)/(1.0f);
         const int framebufferWidth=std::max(
