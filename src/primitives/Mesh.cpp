@@ -67,6 +67,30 @@ bool barycentricInside(const Vector3& point,const Vector3& a,const Vector3& b,co
     }
     return inside;
 }
+
+bool intersectAABB(const Ray& ray,const Vector3& minimum,const Vector3& maximum,
+                   float tMin,float tMax){
+    const float origins[3]={ray.origin.x,ray.origin.y,ray.origin.z};
+    const float directions[3]={ray.direction.x,ray.direction.y,ray.direction.z};
+    const float boundsMin[3]={minimum.x,minimum.y,minimum.z};
+    const float boundsMax[3]={maximum.x,maximum.y,maximum.z};
+
+    for(int axis=0;axis<3;++axis){
+        if(directions[axis]==0.f){
+            if(origins[axis]<boundsMin[axis]||origins[axis]>boundsMax[axis])
+                return false;
+            continue;
+        }
+
+        float near=(boundsMin[axis]-origins[axis])/directions[axis];
+        float far=(boundsMax[axis]-origins[axis])/directions[axis];
+        if(near>far)std::swap(near,far);
+        tMin=std::max(tMin,near);
+        tMax=std::min(tMax,far);
+        if(tMin>tMax)return false;
+    }
+    return true;
+}
 }
 
 std::vector<MeshEdge> Mesh::buildEdges(const std::vector<MeshFace>& faces){
@@ -92,6 +116,26 @@ Mesh::Mesh(std::vector<MeshVertex> vertices,std::vector<MeshFace> faces):
 Mesh::Mesh(std::vector<MeshVertex> vertices,std::vector<MeshFace> faces,const Material& material):
     vertices_(std::move(vertices)),faces_(std::move(faces)),material_(material){
     edges_=buildEdges(faces_);
+    updateAABB();
+}
+
+void Mesh::updateAABB(){
+    if(vertices_.empty()){
+        boundsValid_=false;
+        return;
+    }
+
+    boundsMin_=vertices_.front().position;
+    boundsMax_=vertices_.front().position;
+    for(const MeshVertex& vertex:vertices_){
+        boundsMin_.x=std::min(boundsMin_.x,vertex.position.x);
+        boundsMin_.y=std::min(boundsMin_.y,vertex.position.y);
+        boundsMin_.z=std::min(boundsMin_.z,vertex.position.z);
+        boundsMax_.x=std::max(boundsMax_.x,vertex.position.x);
+        boundsMax_.y=std::max(boundsMax_.y,vertex.position.y);
+        boundsMax_.z=std::max(boundsMax_.z,vertex.position.z);
+    }
+    boundsValid_=true;
 }
 
 std::shared_ptr<Mesh> makeUnitCubeMesh(const Material& material){
@@ -131,19 +175,19 @@ bool Mesh::supportsShear()const{
 }
 
 float Mesh::getMinX()const{
-    return minimumCoordinates(vertices_).x;
+    return boundsValid_?boundsMin_.x:minimumCoordinates(vertices_).x;
 }
 
 float Mesh::getMinY()const{
-    return minimumCoordinates(vertices_).y;
+    return boundsValid_?boundsMin_.y:minimumCoordinates(vertices_).y;
 }
 
 float Mesh::getMinZ()const{
-    return minimumCoordinates(vertices_).z;
+    return boundsValid_?boundsMin_.z:minimumCoordinates(vertices_).z;
 }
 
 Vector3 Mesh::shearPivot()const{
-    return minimumCoordinates(vertices_);
+    return boundsValid_?boundsMin_:minimumCoordinates(vertices_);
 }
 
 void Mesh::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
@@ -152,12 +196,14 @@ void Mesh::transformAttributes(const Matrix4& translation,const Matrix4& rotatio
         vertex.position=Matrix4::transformPoint(
             vertex.position,translation,rotation,shearMatrix(),scale);
     }
+    updateAABB();
 }
 
 void Mesh::transformGeometryGlobal(const Matrix4& transformation){
     for(auto& vertex:vertices_){
         vertex.position=transformation.multiplyPoint(vertex.position);
     }
+    updateAABB();
 
     // Se a transformação global inverteu a orientação da malha, inverta a ordem dos vértices de cada face. (reflexao)
     const float determinant=
@@ -211,6 +257,11 @@ std::array<Vector3,3> Mesh::faceVertices(const MeshFace& face)const{
 
 bool Mesh::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
                      std::vector<std::string>* details)const{
+    if(!boundsValid_||!intersectAABB(ray,boundsMin_,boundsMax_,tMin,tMax)){
+        if(details)details->push_back("Raio rejeitado pelo teste de interseccao SLAB da AABB.");
+        return false;
+    }
+
     bool found=false;
     float closest=tMax;
 

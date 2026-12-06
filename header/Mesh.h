@@ -26,8 +26,12 @@ class Mesh: public Object{
     std::vector<MeshEdge> edges_;
     std::vector<MeshFace> faces_;
     Material material_;
+    Vector3 boundsMin_;
+    Vector3 boundsMax_;
+    bool boundsValid_=false;
 
     static std::vector<MeshEdge> buildEdges(const std::vector<MeshFace>&);
+    void updateAABB();
     const MeshVertex& vertexById(int)const;
     std::array<Vector3,3> faceVertices(const MeshFace&)const;
     Vector3 shearPivot()const override;
