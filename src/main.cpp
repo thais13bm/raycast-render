@@ -63,7 +63,7 @@ int main(int argc, char* argv[])
 
         constexpr int WIDTH  = 800;
         constexpr int HEIGHT = 500;
-        constexpr float FRAMEBUFFER_RESOLUTION_SCALE = (1.0f)/(3.0f);
+        constexpr float FRAMEBUFFER_RESOLUTION_SCALE = (1.0f)/(1.0f);
         const int framebufferWidth=std::max(
             1,static_cast<int>(WIDTH*FRAMEBUFFER_RESOLUTION_SCALE));
         const int framebufferHeight=std::max(
