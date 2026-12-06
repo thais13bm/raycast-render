@@ -63,7 +63,7 @@ int main(int argc, char* argv[])
 
         constexpr int WIDTH  = 800;
         constexpr int HEIGHT = 500;
-        constexpr float FRAMEBUFFER_RESOLUTION_SCALE = (1.0f)/(1.0f);
+        constexpr float FRAMEBUFFER_RESOLUTION_SCALE = (1.0f)/(3.0f);
         const int framebufferWidth=std::max(
             1,static_cast<int>(WIDTH*FRAMEBUFFER_RESOLUTION_SCALE));
         const int framebufferHeight=std::max(
@@ -356,6 +356,39 @@ int main(int argc, char* argv[])
                         return std::string("Tipo de objeto desconhecido.");
                     }
                     scene.objects.push_back(std::move(object));
+                    scene.selectedObjectIndex=scene.objects.size()-1;
+                    return std::string();
+                }catch(const std::exception& error){
+                    return std::string(error.what());
+                }
+            },
+            [&scene]() {
+                if(!scene.selectedObjectIndex||
+                   *scene.selectedObjectIndex>=scene.objects.size()){
+                    return std::string("Selecione um objeto antes de removê-lo.");
+                }
+                scene.objects.erase(
+                    scene.objects.begin()+
+                    static_cast<std::ptrdiff_t>(*scene.selectedObjectIndex));
+                scene.selectedObjectIndex.reset();
+                return std::string();
+            },
+            [&scene](const Vector3& translation) {
+                if(!scene.selectedObjectIndex||
+                   *scene.selectedObjectIndex>=scene.objects.size()){
+                    return std::string("Selecione um objeto antes de copia-lo.");
+                }
+                if(!std::isfinite(translation.x)||!std::isfinite(translation.y)||
+                   !std::isfinite(translation.z)){
+                    return std::string("A translacao deve conter valores finitos.");
+                }
+                try{
+                    std::shared_ptr<Object> copy=
+                        scene.objects[*scene.selectedObjectIndex]->clone();
+                    copy->setTranslation(
+                        translation.x,translation.y,translation.z);
+                    copy->applyTransformations();
+                    scene.objects.push_back(std::move(copy));
                     scene.selectedObjectIndex=scene.objects.size()-1;
                     return std::string();
                 }catch(const std::exception& error){

@@ -293,6 +293,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     bool openCamera=false;
     bool openCalculator=false;
     bool openAddObject=false;
+    bool waitingForRemovalSelection=false;
+    bool waitingForCopySelection=false;
+    bool openRemoveConfirmation=false;
+    bool openCopyDialog=false;
     bool copyCalculatorContents=false;
     bool draggingCamera=false;
     bool previewActive=false;
@@ -316,6 +320,9 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     std::string inputError;
     std::string cameraError;
     std::string saveError;
+    std::string removeError;
+    std::string copyError;
+    float copyTranslation[3]={0.f,0.f,0.f};
     char savePath[1024]={};
     std::snprintf(savePath,sizeof(savePath),"%s",callbacks.defaultSavePath.c_str());
     Renderer::IntersectionTrace trace;
@@ -349,6 +356,16 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 (cursorY-toolbarHeight)*framebuffer.height()/
                 (logicalWindowHeight-toolbarHeight));
             callbacks.pickObject(pixelX,pixelY,framebuffer.width(),framebuffer.height());
+            if(waitingForRemovalSelection&&callbacks.hasSelection()){
+                waitingForRemovalSelection=false;
+                removeError.clear();
+                openRemoveConfirmation=true;
+            }else if(waitingForCopySelection&&callbacks.hasSelection()){
+                waitingForCopySelection=false;
+                copyError.clear();
+                copyTranslation[0]=copyTranslation[1]=copyTranslation[2]=0.f;
+                openCopyDialog=true;
+            }
             std::fill_n(translation,3,0.f);
             std::fill_n(scale,3,1.f);
             std::fill_n(rotation,3,0.f);
@@ -447,6 +464,33 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 }
                 ImGui::EndMenu();
             }
+            ImGui::SameLine();
+            if(ImGui::Button("REMOVER")){
+                removeError.clear();
+                waitingForCopySelection=false;
+                if(callbacks.hasSelection()){
+                    waitingForRemovalSelection=false;
+                    openRemoveConfirmation=true;
+                }else{
+                    waitingForRemovalSelection=true;
+                }
+            }
+            ImGui::SameLine();
+            if(ImGui::Button("COPIAR")){
+                copyError.clear();
+                waitingForRemovalSelection=false;
+                if(callbacks.hasSelection()){
+                    waitingForCopySelection=false;
+                    copyTranslation[0]=copyTranslation[1]=copyTranslation[2]=0.f;
+                    openCopyDialog=true;
+                }else{
+                    waitingForCopySelection=true;
+                }
+            }
+            if(waitingForRemovalSelection||waitingForCopySelection){
+                ImGui::SameLine();
+                ImGui::TextUnformatted("Clique em um objeto da cena");
+            }
             if(ImGui::Button("SALVAR")){
                 saveError.clear();
                 openSave=true;
@@ -498,6 +542,14 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             ImGui::OpenPopup("Salvar antes de sair?");
             openClosePrompt=false;
         }
+        if(openRemoveConfirmation){
+            ImGui::OpenPopup("Confirmar remocao");
+            openRemoveConfirmation=false;
+        }
+        if(openCopyDialog){
+            ImGui::OpenPopup("Copiar objeto");
+            openCopyDialog=false;
+        }
 
         ImGui::SetNextWindowSize(ImVec2(620.f,0.f),ImGuiCond_Appearing);
         if(ImGui::BeginPopupModal("Adicionar objeto",nullptr,ImGuiWindowFlags_NoSavedSettings)){
@@ -544,6 +596,54 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 };
                 addObjectError=callbacks.addObject(request);
                 if(addObjectError.empty()){
+                    callbacks.render(framebuffer);
+                    previewActive=false;
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::SameLine();
+            if(ImGui::Button("CANCELAR")){
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
+        ImGui::SetNextWindowSize(ImVec2(620.f,0.f),ImGuiCond_Appearing);
+        if(ImGui::BeginPopupModal("Confirmar remocao",nullptr,
+                                  ImGuiWindowFlags_NoSavedSettings)){
+            ImGui::TextWrapped("Deseja mesmo remover o objeto selecionado?");
+            if(!removeError.empty()){
+                ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
+                                   removeError.c_str());
+            }
+            if(ImGui::Button("REMOVER")){
+                removeError=callbacks.removeSelectedObject();
+                if(removeError.empty()){
+                    callbacks.render(framebuffer);
+                    previewActive=false;
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::SameLine();
+            if(ImGui::Button("CANCELAR")){
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
+        ImGui::SetNextWindowSize(ImVec2(620.f,0.f),ImGuiCond_Appearing);
+        if(ImGui::BeginPopupModal("Copiar objeto",nullptr,
+                                  ImGuiWindowFlags_NoSavedSettings)){
+            ImGui::TextWrapped("Informe a translacao da copia em relacao ao objeto original.");
+            ImGui::InputFloat3("Translacao",copyTranslation,"%.3f");
+            if(!copyError.empty()){
+                ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
+                                   copyError.c_str());
+            }
+            if(ImGui::Button("COPIAR")){
+                copyError=callbacks.copySelectedObject(
+                    Vector3(copyTranslation[0],copyTranslation[1],copyTranslation[2]));
+                if(copyError.empty()){
                     callbacks.render(framebuffer);
                     previewActive=false;
                     ImGui::CloseCurrentPopup();

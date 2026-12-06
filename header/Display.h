@@ -70,6 +70,8 @@ public:
         std::string defaultSavePath;
         std::function<std::string(const std::string&)> saveScene;
         std::function<std::string(const AddObjectRequest&)> addObject;
+        std::function<std::string()> removeSelectedObject;
+        std::function<std::string(const Vector3&)> copySelectedObject;
     };
 
     static void show(
