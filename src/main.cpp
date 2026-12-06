@@ -172,15 +172,11 @@ int main(int argc, char* argv[])
                 const Renderer::IntersectionTrace trace=
                     renderer.traceClosestHit(scene,ray);
                 scene.selectedObjectIndex.reset();
-                if(!trace.found){
+                if(!trace.found||
+                   trace.closestHit.objectIndex>=scene.objects.size()){
                     return;
                 }
-                for(std::size_t index=0;index<scene.objects.size();++index){
-                    if(scene.objects[index].get()==trace.closestHit.object){
-                        scene.selectedObjectIndex=index;
-                        return;
-                    }
-                }
+                scene.selectedObjectIndex=trace.closestHit.objectIndex;
             },
             [&scene]() {
                 const bool hadSelection=scene.selectedObjectIndex.has_value();

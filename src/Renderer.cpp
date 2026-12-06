@@ -39,11 +39,13 @@ bool Renderer::closestHit(const Scene&s,const Ray&r,HitRecord&hit)const{
     bool  found   = false;
     float closest = std::numeric_limits<float>::infinity();
     
-    for(const auto&o:s.objects){
+    for(std::size_t index=0;index<s.objects.size();++index){
+        const auto& o=s.objects[index];
         HitRecord h;
         if(o->intersect(r,eps_,closest,h)){
             found   = true;
             closest = h.t;
+            h.objectIndex=index;
             hit     = h;
         }
     }
@@ -64,6 +66,7 @@ Renderer::IntersectionTrace Renderer::traceClosestHit(const Scene&s,const Ray&r)
         step.tMax=closest;
         step.intersects=object->intersect(r,eps_,closest,step.hit,&step.calculationDetails);
         if(step.intersects){
+            step.hit.objectIndex=index;
             closest=step.hit.t;
             trace.found=true;
             trace.closestHit=step.hit;
@@ -143,6 +146,7 @@ Color Renderer::evaluatePhong(const Scene&s,const Ray&r,const HitRecord&h,PhongT
             step.intersects=object->intersect(lightTrace.shadowRay,step.tMin,step.tMax,step.hit,
                                               trace?&step.calculationDetails:nullptr);
             if(step.intersects){
+                step.hit.objectIndex=index;
                 step.ignoredSource=step.hit.object==h.object;
                 if(!step.ignoredSource)lightTrace.inShadow=true;
             }

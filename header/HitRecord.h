@@ -2,6 +2,7 @@
 #include "Vector3.h"
 #include "Material.h"
 #include "Texture.h"
+#include <cstddef>
 
 class Object;
 class HitRecord{
@@ -12,4 +13,5 @@ public:
     const Material* material = nullptr;
     const TextureMatrix* texture = nullptr;
     const Object* object=nullptr;
+    std::size_t objectIndex=0;
 };
