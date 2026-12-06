@@ -21,6 +21,12 @@ constexpr float toolbarHeight=40.f;
 constexpr float interfaceScale=1.6f;
 constexpr float sidePanelWidth=320.f;
 
+void handleWindowClose(GLFWwindow* window){
+    bool* closeRequested=static_cast<bool*>(glfwGetWindowUserPointer(window));
+    if(closeRequested)*closeRequested=true;
+    glfwSetWindowShouldClose(window,GLFW_FALSE);
+}
+
 void vectorControls(const char* label,float values[3]){
     constexpr char axes[]={'x','y','z'};
     ImGui::TextUnformatted(label);
@@ -253,6 +259,11 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         throw std::runtime_error("Could not initialize ImGui OpenGL2 backend.");
     }
 
+    bool closeRequested=false;
+    bool openClosePrompt=false;
+    glfwSetWindowUserPointer(window,&closeRequested);
+    glfwSetWindowCloseCallback(window,handleWindowClose);
+
     float origin[3]={0.f,0.f,0.f};
     float lookAt[3]={0.f,0.f,-1.f};
     float cameraEye[3]={0.f,0.f,0.f};
@@ -310,6 +321,11 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     Renderer::IntersectionTrace trace;
 
     while(!glfwWindowShouldClose(window)){
+        if(closeRequested){
+            closeRequested=false;
+            openClosePrompt=true;
+            saveError.clear();
+        }
         glfwGetFramebufferSize(window,&windowFramebufferWidth,&windowFramebufferHeight);
         glfwGetWindowSize(window,&logicalWindowWidth,&logicalWindowHeight);
         ImGui_ImplOpenGL2_NewFrame();
@@ -478,6 +494,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             ImGui::OpenPopup("Calculadora de interseccao");
             openCalculator=false;
         }
+        if(openClosePrompt){
+            ImGui::OpenPopup("Salvar antes de sair?");
+            openClosePrompt=false;
+        }
 
         ImGui::SetNextWindowSize(ImVec2(620.f,0.f),ImGuiCond_Appearing);
         if(ImGui::BeginPopupModal("Adicionar objeto",nullptr,ImGuiWindowFlags_NoSavedSettings)){
@@ -499,9 +519,9 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             }
 
             ImGui::SeparatorText("Material");
-            ImGui::ColorEdit3("Ka (ambiente)",materialKa);
-            ImGui::ColorEdit3("Kd (difuso)",materialKd);
-            ImGui::ColorEdit3("Ks (especular)",materialKs);
+            ImGui::InputFloat3("Ka (ambiente)",materialKa,"%.3f");
+            ImGui::InputFloat3("Kd (difuso)",materialKd,"%.3f");
+            ImGui::InputFloat3("Ks (especular)",materialKs,"%.3f");
             ImGui::InputFloat("Shininess",&materialShininess,1.f,5.f,"%.2f");
             if(!addObjectError.empty()){
                 ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
@@ -547,6 +567,35 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             if(ImGui::Button("SALVAR")){
                 saveError=callbacks.saveScene(savePath);
                 if(saveError.empty())ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if(ImGui::Button("CANCELAR")){
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
+        ImGui::SetNextWindowSize(ImVec2(620.f,0.f),ImGuiCond_Appearing);
+        if(ImGui::BeginPopupModal("Salvar antes de sair?",nullptr,
+                                  ImGuiWindowFlags_NoSavedSettings)){
+            ImGui::TextWrapped("Deseja salvar a cena antes de fechar a aplicacao?");
+            ImGui::InputText("Arquivo",savePath,sizeof(savePath));
+            ImGui::TextWrapped("A extensao .txt sera adicionada automaticamente se necessario.");
+            if(!saveError.empty()){
+                ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
+                                   saveError.c_str());
+            }
+            if(ImGui::Button("SALVAR")){
+                saveError=callbacks.saveScene(savePath);
+                if(saveError.empty()){
+                    ImGui::CloseCurrentPopup();
+                    glfwSetWindowShouldClose(window,GLFW_TRUE);
+                }
+            }
+            ImGui::SameLine();
+            if(ImGui::Button("SAIR SEM SALVAR")){
+                ImGui::CloseCurrentPopup();
+                glfwSetWindowShouldClose(window,GLFW_TRUE);
             }
             ImGui::SameLine();
             if(ImGui::Button("CANCELAR")){
@@ -845,7 +894,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 callbacks.render(framebuffer);
                 previewActive=false;
             }else{
-                glfwSetWindowShouldClose(window,GLFW_TRUE);
+                closeRequested=true;
             }
         }
         previousEscapeDown=escapeDown;
