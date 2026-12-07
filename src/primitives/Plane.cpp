@@ -25,6 +25,8 @@ Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material
              std::vector<PlaneTextureLayer> textures):
     point_(point),normal_(normal.normalized()),material_(material),
     textures_(std::move(textures)){
+
+    // Validacao das texturas
     for(const PlaneTextureLayer& layer:textures_){
         if(!std::isfinite(layer.patchSize)||layer.patchSize<=0.f)
             throw std::invalid_argument("O tamanho do patch da textura deve ser positivo.");
@@ -34,6 +36,9 @@ Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material
         if(layer.hasRegion&&!std::isfinite(layer.regionBoundary))
             throw std::invalid_argument("O limite da regiao da textura deve ser finito.");
     }
+
+    // Calcular os vetores de textura U e V
+    // se o vetor normal for quase paralelo ao eixo y, usar o eixo x como referencia; caso contrario, usar o eixo y
     const Vector3 reference=std::fabs(normal_.y)<0.999f?Vector3(0,1,0):Vector3(1,0,0);
     textureU_=reference.cross(normal_).normalized();
     textureV_=normal_.cross(textureU_).normalized();
@@ -46,9 +51,13 @@ std::shared_ptr<Object> Plane::clone()const{
     return std::make_shared<Plane>(*this);
 }
 
+// mapeamento da textura
 const PlaneTextureLayer* Plane::textureForPoint(const Vector3& point)const{
     for(const PlaneTextureLayer& layer:textures_){
+        // caso em que so ha uma regiao de textura, ou seja, a textura cobre todo o plano
         if(!layer.hasRegion)return &layer;
+
+        // encontrando a regiao da textura que contem o ponto
         const float coordinate=layer.regionAxis=='x'?point.x:
                               layer.regionAxis=='y'?point.y:point.z;
         if(layer.below?coordinate<=layer.regionBoundary:
@@ -149,9 +158,13 @@ bool Plane::intersect(const Ray& ray,float tMin,float tMax,HitRecord& hit,
     hit.v=0.f;
     hit.texture=nullptr;
     const PlaneTextureLayer* texture=textureForPoint(hit.point);
+
+    // mapeamento da textura
     if(texture&&!texture->texture.empty()){
         const float aspect=static_cast<float>(texture->texture[0].size())/
                             static_cast<float>(texture->texture.size());
+        
+        // calcular coordenadas de textura (u, v) com base na posicao do ponto de interseccao
         const Vector3 relative=hit.point-point_;
         hit.u=relative.dot(textureU_)/texture->patchSize;
         hit.v=(relative.dot(textureV_)/texture->patchSize)*aspect;

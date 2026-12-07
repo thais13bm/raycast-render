@@ -11,21 +11,28 @@ constexpr float pi=3.14159265358979323846f;
 static Color sampleTexture(const TextureMatrix& texture,float u,float v){
     const std::size_t height=texture.size();
     const std::size_t width=texture[0].size();
+
+    // Funcoes auxiliares para lidar com coordenadas de textura fora do intervalo [0, 1]
+    // wrap: mapeia coordenadas de textura para o intervalo [0, 1]
     const auto wrap=[](float coordinate){
         coordinate-=std::floor(coordinate);
         return coordinate<0.f?coordinate+1.f:coordinate;
     };
+    // wrapIndex: mapeia indices de textura para o intervalo [0, size-1]
     const auto wrapIndex=[](long index,std::size_t size){
         const long signedSize=static_cast<long>(size);
         const long wrapped=index%signedSize;
         return static_cast<std::size_t>(wrapped<0?wrapped+signedSize:wrapped);
     };
+    
     const float x=wrap(u)*static_cast<float>(width)-0.5f;
     const float y=(1.f-wrap(v))*static_cast<float>(height)-0.5f;
     const long x0=static_cast<long>(std::floor(x));
     const long y0=static_cast<long>(std::floor(y));
     const float tx=x-static_cast<float>(x0);
     const float ty=y-static_cast<float>(y0);
+
+    // Interpolacao bilinear da textura
     const Color top=texture[wrapIndex(y0,height)][wrapIndex(x0,width)]*(1.f-tx)+
                     texture[wrapIndex(y0,height)][wrapIndex(x0+1,width)]*tx;
     const Color bottom=texture[wrapIndex(y0+1,height)][wrapIndex(x0,width)]*(1.f-tx)+
@@ -87,6 +94,9 @@ Color Renderer::evaluatePhong(const Scene&s,const Ray&r,const HitRecord&h,PhongT
         *s.selectedObjectIndex<s.objects.size()&&
         h.object==s.objects[*s.selectedObjectIndex].get();
     const Material&m=selected?s.selectionMaterial:*h.material;
+    
+    // calcular a cor do ponto de interseccao usando o modelo de Phong
+    // textura, se houver, substitui a cor difusa do material
     const Color albedo=!selected&&h.texture
         ?sampleTexture(*h.texture,h.u,h.v):m.kd;
     const Vector3 N=h.normal.normalized();

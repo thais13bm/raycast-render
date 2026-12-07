@@ -348,6 +348,8 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         const bool cursorOverImage=cursorX>=0.0&&cursorX<imageLogicalWidth&&
             cursorY>=toolbarHeight&&cursorY<logicalWindowHeight;
         const bool mouseCaptured=ImGui::GetIO().WantCaptureMouse;
+
+        // parte do picking
         if(leftButtonDown&&!previousLeftButtonDown&&!rightButtonDown&&
            cursorOverImage&&!mouseCaptured){
             const int pixelX=static_cast<int>(
@@ -377,19 +379,25 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         }
         previousLeftButtonDown=leftButtonDown;
 
+        // soltou o botão direito do mouse
         if(!rightButtonDown){
             if(draggingCamera&&previewActive){
                 callbacks.render(framebuffer);
                 previewActive=false;
             }
             draggingCamera=false;
-        }else if(!draggingCamera){
+        }
+        // botao direito pressionado
+        else if(!draggingCamera){
+            // começou a arrastar a camera
             if(cursorOverImage&&!mouseCaptured){
                 draggingCamera=true;
                 previousCursorX=cursorX;
                 previousCursorY=cursorY;
             }
-        }else if(cursorOverImage&&!mouseCaptured){
+        }
+        // continua arrastando a camera
+        else if(cursorOverImage&&!mouseCaptured){
             const double deltaX=cursorX-previousCursorX;
             const double deltaY=cursorY-previousCursorY;
             if(deltaX!=0.0||deltaY!=0.0){
@@ -397,6 +405,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 callbacks.orbitCamera(static_cast<float>(deltaX*radiansPerPixel),
                                       static_cast<float>(deltaY*radiansPerPixel),
                                       previewFramebuffer);
+                // modo preview, menor resolucao
                 previewActive=true;
             }
             previousCursorX=cursorX;

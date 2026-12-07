@@ -181,6 +181,8 @@ bool Camera::projectPoint(const Vector3& point,int width,int height,
 
 void Camera::orbit(float yawDelta,float pitchDelta){
     constexpr float PI=3.14159265358979323846f;
+    
+    // orbitar em torno do look at; look at permanece fixo, eye se move em torno do look at
     const Vector3 offset=eye_-lookAt_;
     const float radius=offset.length();
     if(radius<=1e-8f)return;
