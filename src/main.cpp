@@ -390,6 +390,19 @@ int main(int argc, char* argv[])
                 }catch(const std::exception& error){
                     return std::string(error.what());
                 }
+            },
+            [&scene]() {
+                return scene.ambientLight;
+            },
+            [&scene](const Color& ambientLight) {
+                if(!std::isfinite(ambientLight.r)||
+                   !std::isfinite(ambientLight.g)||
+                   !std::isfinite(ambientLight.b)){
+                    return std::string(
+                        "A luz ambiente deve conter valores RGB finitos.");
+                }
+                scene.ambientLight=ambientLight;
+                return std::string();
             }
         };
 

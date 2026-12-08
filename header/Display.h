@@ -72,6 +72,8 @@ public:
         std::function<std::string(const AddObjectRequest&)> addObject;
         std::function<std::string()> removeSelectedObject;
         std::function<std::string(const Vector3&)> copySelectedObject;
+        std::function<Color()> ambientLight;
+        std::function<std::string(const Color&)> setAmbientLight;
     };
 
     static void show(

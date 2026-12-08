@@ -270,6 +270,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     float cameraAtPoint[3]={0.f,0.f,-1.f};
     float cameraUpPoint[3]={0.f,1.f,0.f};
     float camerafocalLength=50.f;
+    float ambientLightColor[3]={0.1f,0.1f,0.1f};
     float cameraWindowXmin=-0.5f;
     float cameraWindowXmax=0.5f;
     float cameraWindowYmin=-0.5f;
@@ -292,6 +293,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     bool hasTrace=false;
     bool openSave=false;
     bool openCamera=false;
+    bool openLight=false;
     bool openCalculator=false;
     bool openAddObject=false;
     bool waitingForRemovalSelection=false;
@@ -320,6 +322,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     std::string transformError;
     std::string inputError;
     std::string cameraError;
+    std::string lightError;
     std::string saveError;
     std::string removeError;
     std::string copyError;
@@ -505,27 +508,38 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 saveError.clear();
                 openSave=true;
             }
-            if(ImGui::Button("CAMERA")){
-                const CameraPose pose=callbacks.cameraPose();
-                cameraEye[0]=pose.eye.x;
-                cameraEye[1]=pose.eye.y;
-                cameraEye[2]=pose.eye.z;
-                cameraAtPoint[0]=pose.atPoint.x;
-                cameraAtPoint[1]=pose.atPoint.y;
-                cameraAtPoint[2]=pose.atPoint.z;
-                cameraUpPoint[0]=pose.upPoint.x;
-                cameraUpPoint[1]=pose.upPoint.y;
-                cameraUpPoint[2]=pose.upPoint.z;
-                camerafocalLength=pose.focalLength;
-                cameraWindowXmin=pose.windowCenter.x-pose.windowWidth*0.5f;
-                cameraWindowXmax=pose.windowCenter.x+pose.windowWidth*0.5f;
-                cameraWindowYmin=pose.windowCenter.y-pose.windowHeight*0.5f;
-                cameraWindowYmax=pose.windowCenter.y+pose.windowHeight*0.5f;
-                cameraProjection=pose.projection==Camera::Projection::Parallel?1:0;
-                cameraAlpha=pose.alpha;
-                cameraTheta=pose.theta;
-                cameraError.clear();
-                openCamera=true;
+            if(ImGui::BeginMenu("CONFIG")){
+                if(ImGui::MenuItem("CAMERA")){
+                    const CameraPose pose=callbacks.cameraPose();
+                    cameraEye[0]=pose.eye.x;
+                    cameraEye[1]=pose.eye.y;
+                    cameraEye[2]=pose.eye.z;
+                    cameraAtPoint[0]=pose.atPoint.x;
+                    cameraAtPoint[1]=pose.atPoint.y;
+                    cameraAtPoint[2]=pose.atPoint.z;
+                    cameraUpPoint[0]=pose.upPoint.x;
+                    cameraUpPoint[1]=pose.upPoint.y;
+                    cameraUpPoint[2]=pose.upPoint.z;
+                    camerafocalLength=pose.focalLength;
+                    cameraWindowXmin=pose.windowCenter.x-pose.windowWidth*0.5f;
+                    cameraWindowXmax=pose.windowCenter.x+pose.windowWidth*0.5f;
+                    cameraWindowYmin=pose.windowCenter.y-pose.windowHeight*0.5f;
+                    cameraWindowYmax=pose.windowCenter.y+pose.windowHeight*0.5f;
+                    cameraProjection=pose.projection==Camera::Projection::Parallel?1:0;
+                    cameraAlpha=pose.alpha;
+                    cameraTheta=pose.theta;
+                    cameraError.clear();
+                    openCamera=true;
+                }
+                if(ImGui::MenuItem("LIGHT")){
+                    const Color ambient=callbacks.ambientLight();
+                    ambientLightColor[0]=ambient.r;
+                    ambientLightColor[1]=ambient.g;
+                    ambientLightColor[2]=ambient.b;
+                    lightError.clear();
+                    openLight=true;
+                }
+                ImGui::EndMenu();
             }
             if(ImGui::Button("RAYCAST")){
                 openCalculator=true;
@@ -543,6 +557,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         if(openCamera){
             ImGui::OpenPopup("Camera");
             openCamera=false;
+        }
+        if(openLight){
+            ImGui::OpenPopup("Luz ambiente");
+            openLight=false;
         }
         if(openCalculator){
             ImGui::OpenPopup("Calculadora de interseccao");
@@ -606,6 +624,36 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 };
                 addObjectError=callbacks.addObject(request);
                 if(addObjectError.empty()){
+                    callbacks.render(framebuffer);
+                    previewActive=false;
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::SameLine();
+            if(ImGui::Button("CANCELAR")){
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
+        ImGui::SetNextWindowSize(ImVec2(300.f,0.f),ImGuiCond_Appearing);
+        if(ImGui::BeginPopupModal(
+               "Luz ambiente",nullptr,
+               ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoSavedSettings)){
+            ImGui::InputFloat("R",&ambientLightColor[0],0.1f,1.f,"%.3f");
+            ImGui::InputFloat("G",&ambientLightColor[1],0.1f,1.f,"%.3f");
+            ImGui::InputFloat("B",&ambientLightColor[2],0.1f,1.f,"%.3f");
+            if(!lightError.empty()){
+                ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
+                                   lightError.c_str());
+            }
+            if(ImGui::Button("APLICAR")){
+                lightError=callbacks.setAmbientLight({
+                    ambientLightColor[0],
+                    ambientLightColor[1],
+                    ambientLightColor[2]
+                });
+                if(lightError.empty()){
                     callbacks.render(framebuffer);
                     previewActive=false;
                     ImGui::CloseCurrentPopup();
