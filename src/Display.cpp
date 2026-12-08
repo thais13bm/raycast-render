@@ -270,9 +270,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     float cameraAtPoint[3]={0.f,0.f,-1.f};
     float cameraUpPoint[3]={0.f,1.f,0.f};
     float camerafocalLength=50.f;
-    float cameraWindowCenter[2]={0.f,0.f};
-    float cameraWindowWidth=1.f;
-    float cameraWindowHeight=1.f;
+    float cameraWindowXmin=-0.5f;
+    float cameraWindowXmax=0.5f;
+    float cameraWindowYmin=-0.5f;
+    float cameraWindowYmax=0.5f;
     int cameraProjection=0;
     float cameraAlpha=45.f;
     float cameraTheta=45.f;
@@ -516,10 +517,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                 cameraUpPoint[1]=pose.upPoint.y;
                 cameraUpPoint[2]=pose.upPoint.z;
                 camerafocalLength=pose.focalLength;
-                cameraWindowCenter[0]=pose.windowCenter.x;
-                cameraWindowCenter[1]=pose.windowCenter.y;
-                cameraWindowWidth=pose.windowWidth;
-                cameraWindowHeight=pose.windowHeight;
+                cameraWindowXmin=pose.windowCenter.x-pose.windowWidth*0.5f;
+                cameraWindowXmax=pose.windowCenter.x+pose.windowWidth*0.5f;
+                cameraWindowYmin=pose.windowCenter.y-pose.windowHeight*0.5f;
+                cameraWindowYmax=pose.windowCenter.y+pose.windowHeight*0.5f;
                 cameraProjection=pose.projection==Camera::Projection::Parallel?1:0;
                 cameraAlpha=pose.alpha;
                 cameraTheta=pose.theta;
@@ -721,9 +722,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             ImGui::InputFloat("Distancia focal",&camerafocalLength,
                               0.1f,1.f,"%.2f");
             ImGui::SeparatorText("Janela");
-            ImGui::InputFloat2("Centro (x, y)",cameraWindowCenter,"%.3f");
-            ImGui::InputFloat("Largura",&cameraWindowWidth,0.1f,1.f,"%.3f");
-            ImGui::InputFloat("Altura",&cameraWindowHeight,0.1f,1.f,"%.3f");
+            ImGui::InputFloat("Xmin",&cameraWindowXmin,0.1f,1.f,"%.3f");
+            ImGui::InputFloat("Xmax",&cameraWindowXmax,0.1f,1.f,"%.3f");
+            ImGui::InputFloat("Ymin",&cameraWindowYmin,0.1f,1.f,"%.3f");
+            ImGui::InputFloat("Ymax",&cameraWindowYmax,0.1f,1.f,"%.3f");
             ImGui::SeparatorText("PROJECOES");
             static const char* projectionOptions[]={"Perspectiva","Paralela"};
             ImGui::Combo("Tipo",&cameraProjection,projectionOptions,2);
@@ -740,14 +742,20 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
                                    cameraError.c_str());
             }
             if(ImGui::Button("APLICAR")){
+                const float windowWidth=cameraWindowXmax-cameraWindowXmin;
+                const float windowHeight=cameraWindowYmax-cameraWindowYmin;
+                const Vector3 windowCenter(
+                    (cameraWindowXmin+cameraWindowXmax)*0.5f,
+                    (cameraWindowYmin+cameraWindowYmax)*0.5f,
+                    0.f);
                 const CameraPose pose{
                     {cameraEye[0],cameraEye[1],cameraEye[2]},
                     {cameraAtPoint[0],cameraAtPoint[1],cameraAtPoint[2]},
                     {cameraUpPoint[0],cameraUpPoint[1],cameraUpPoint[2]},
                     camerafocalLength,
-                    {cameraWindowCenter[0],cameraWindowCenter[1],0.f},
-                    cameraWindowWidth,
-                    cameraWindowHeight,
+                    windowCenter,
+                    windowWidth,
+                    windowHeight,
                     cameraProjection==1?
                         Camera::Projection::Parallel:
                         Camera::Projection::Perspective,
