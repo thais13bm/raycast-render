@@ -19,7 +19,7 @@ background
 
 light point
 300 300 1000
-1 1 1
+0.4 0.4 0.4
 
 light spot
 50 120 100
@@ -68,6 +68,10 @@ light spot
 0 -1 0
 45
 0 0 7
+
+light directional
+-1 -1 -1
+0.4 0.4 0.4
 
 plane
 0 0 0
