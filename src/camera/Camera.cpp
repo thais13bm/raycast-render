@@ -4,36 +4,25 @@
 #include <stdexcept>
 
 namespace{
-constexpr float sensorHeightMm=24.f;
 constexpr float pi=3.14159265358979323846f;
-
-float focalLengthFromVerticalFov(float verticalFovDegrees){
-    if(!std::isfinite(verticalFovDegrees)||
-       verticalFovDegrees<=0.f||verticalFovDegrees>=180.f){
-        throw std::invalid_argument("Camera vertical FOV must be between 0 and 180 degrees.");
-    }
-    const float focalLength=
-        sensorHeightMm/(2.f*std::tan(verticalFovDegrees*pi/360.f));
-    if(!std::isfinite(focalLength)||focalLength<=0.f){
-        throw std::invalid_argument("Camera FOV does not produce a valid focal length.");
-    }
-    return focalLength;
-}
 }
 
 Camera::Camera():eye_(0,0,0),lookAt_(0,0,-5),up_(0,1,0),
-    focalLength_(focalLengthFromVerticalFov(45.f)),
+    focalLength_(50.f),
     windowCenter_(0,0,0),windowWidth_(1.f),windowHeight_(1.f),
     projection_(Projection::Perspective),projectionAlpha_(45.f),
     projectionTheta_(45.f){updateBasis();}
 
 Camera::Camera(const Vector3&e,const Vector3&l,const Vector3&u,
-               float legacyVerticalFovDegrees):
+               float focalLength):
     eye_(e),lookAt_(l),up_(u),
-    focalLength_(legacyVerticalFovDegrees),
+    focalLength_(focalLength),
     windowCenter_(0,0,0),windowWidth_(1.f),windowHeight_(1.f),
     projection_(Projection::Perspective),projectionAlpha_(45.f),
     projectionTheta_(45.f){
+    if(!std::isfinite(focalLength)||focalLength<=0.f){
+        throw std::invalid_argument("Camera focal length must be positive and finite.");
+    }
     updateBasis();
 }
 
@@ -55,7 +44,7 @@ Vector3 Camera::getUp()const{
     return up_;
 }
 
-float Camera::getfocalLength()const{
+float Camera::getFocalLength()const{
     return focalLength_;
 }
 
@@ -118,10 +107,6 @@ bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upP
     if(!std::isfinite(focalLength)||focalLength<=0.f){
         return false;
     }
-    const float halfHeight=sensorHeightMm/(2.f*focalLength);
-    if(!std::isfinite(halfHeight)||halfHeight<=0.f){
-        return false;
-    }
 
     const Vector3 up=upPoint.normalized();
     const Vector3 view=lookAt-eye;
@@ -144,8 +129,6 @@ bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upP
     return true;
 }
 
-// tentativa para projetar o eixo de rotação arbitrário na tela, para que o usuário possa ver o eixo de rotação
-// necessario corrigir, pois esta usando sensorheight e nao a altura da janela de visualizacao
 bool Camera::projectPoint(const Vector3& point,int width,int height,
                           float& pixelX,float& pixelY)const{
     if(width<=0||height<=0)return false;
@@ -170,12 +153,12 @@ bool Camera::projectPoint(const Vector3& point,int width,int height,
         return std::isfinite(pixelX)&&std::isfinite(pixelY);
     }
 
-    const float halfHeight=sensorHeightMm/(2.f*focalLength_);
-    const float halfWidth=static_cast<float>(width)/height*halfHeight;
-    const float normalizedX=relative.dot(u_)/(depth*halfWidth);
-    const float normalizedY=relative.dot(v_)/(depth*halfHeight);
-    pixelX=(normalizedX+1.f)*.5f*width;
-    pixelY=(1.f-normalizedY)*.5f*height;
+    const float sx=relative.dot(u_)*focalLength_/depth;
+    const float sy=relative.dot(v_)*focalLength_/depth;
+    const float xmin=windowCenter_.x-windowWidth_/2.f;
+    const float ymax=windowCenter_.y+windowHeight_/2.f;
+    pixelX=(sx-xmin)*width/windowWidth_;
+    pixelY=(ymax-sy)*height/windowHeight_;
     return std::isfinite(pixelX)&&std::isfinite(pixelY);
 }
 

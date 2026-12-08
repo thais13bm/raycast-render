@@ -17,12 +17,12 @@ private:
 public:
     Camera();
     Camera(const Vector3& eye,const Vector3& lookAt,const Vector3& up,
-           float legacyVerticalFovDegrees);
+           float focalLength);
     void updateBasis();
     Vector3 getEye()const;
     Vector3 getLookAt()const;
     Vector3 getUp()const;
-    float getfocalLength()const;
+    float getFocalLength()const;
     Vector3 getWindowCenter()const;
     float getWindowWidth()const;
     float getWindowHeight()const;

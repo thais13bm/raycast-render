@@ -236,7 +236,7 @@ int main(int argc, char* argv[])
                     eye,
                     scene.camera.getLookAt(),
                     scene.camera.getUp(),
-                    scene.camera.getfocalLength(),
+                    scene.camera.getFocalLength(),
                     scene.camera.getWindowCenter(),
                     scene.camera.getWindowWidth(),
                     scene.camera.getWindowHeight(),

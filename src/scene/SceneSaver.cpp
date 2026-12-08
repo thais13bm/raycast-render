@@ -28,7 +28,7 @@ void SceneSaver::saveToFile(const Scene& scene,const std::string& path){
     writeSceneVector(output,eye);
     writeSceneVector(output,scene.camera.getLookAt());
     writeSceneVector(output,scene.camera.getUp());
-    output<<scene.camera.getfocalLength()<<"\n\n";
+    output<<scene.camera.getFocalLength()<<"\n\n";
 
     output<<"janela\n";
     writeSceneVector(output,scene.janela.getJanela());

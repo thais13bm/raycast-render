@@ -212,10 +212,11 @@ Scene SceneLoader::loadFromFile(const std::string&f){
             destination=&s.objects;
         }else if(activeCustom.empty()&&t=="camera"){
             auto  e=v3(in),l=v3(in),u=v3(in);
-            // Existing scene files specify vertical FOV; Camera converts it for a 24 mm sensor.
-            float verticalFovDegrees;
-            in>>verticalFovDegrees;
-            s.camera = Camera(e,l,u,verticalFovDegrees);
+            float focalLength;
+            if(!(in>>focalLength)||!std::isfinite(focalLength)||focalLength<=0.f){
+                throw std::runtime_error("Distancia focal da camera invalida.");
+            }
+            s.camera=Camera(e,l,u,focalLength);
             setCameraWindow();
         }else if(activeCustom.empty()&&t=="janela"){
             auto  j=v3(in);
