@@ -15,28 +15,28 @@ set(RAYTRACER_SOURCES
     ${IMGUI_DIR}/imgui_widgets.cpp
     ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp
     ${IMGUI_DIR}/backends/imgui_impl_opengl2.cpp
-    src/Camera.cpp
-    src/Color.cpp
     src/Display.cpp
-    src/Framebuffer.cpp
-    src/Janela.cpp
     src/main.cpp
-    src/Material.cpp
-    src/Matrix4.cpp
-    src/Object.cpp
-    src/Light.cpp
-    src/Ray.cpp
-    src/Renderer.cpp
-    src/Scene.cpp
-    src/SceneLoader.cpp
-    src/SceneSaver.cpp
-    src/Texture.cpp
+    src/camera/Camera.cpp
+    src/camera/Janela.cpp
+    src/math/Matrix4.cpp
+    src/math/Vector3.cpp
     src/primitives/Cone.cpp
     src/primitives/Cylinder.cpp
     src/primitives/Mesh.cpp
+    src/primitives/Object.cpp
     src/primitives/Plane.cpp
     src/primitives/Sphere.cpp
-    src/Vector3.cpp
+    src/rendering/Color.cpp
+    src/rendering/Framebuffer.cpp
+    src/rendering/Light.cpp
+    src/rendering/Material.cpp
+    src/rendering/Ray.cpp
+    src/rendering/Renderer.cpp
+    src/rendering/Texture.cpp
+    src/scene/Scene.cpp
+    src/scene/SceneLoader.cpp
+    src/scene/SceneSaver.cpp
 )
 
 add_executable(raytracer ${RAYTRACER_SOURCES})

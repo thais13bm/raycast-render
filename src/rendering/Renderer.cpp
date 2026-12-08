@@ -90,6 +90,8 @@ Color Renderer::shade(const Scene&s, const Ray& r, const HitRecord& h)const{
 }
 
 Color Renderer::evaluatePhong(const Scene&s,const Ray&r,const HitRecord&h,PhongTrace* trace)const{
+    
+    // checar se o objeto está selecionado; se sim, usar o material de seleção
     const bool selected=s.selectedObjectIndex&&
         *s.selectedObjectIndex<s.objects.size()&&
         h.object==s.objects[*s.selectedObjectIndex].get();
@@ -136,7 +138,7 @@ Color Renderer::evaluatePhong(const Scene&s,const Ray&r,const HitRecord&h,PhongT
             }
         }
         lightTrace.direction=lightTrace.toLight.normalized();
-        if(l.type()==LightType::Spot&&lightTrace.inSpotlight){
+        if(l.type()==LightType::Spot){
             const float spotCosine=(-lightTrace.direction).dot(*l.direction());
             const float cutoffCosine=std::cos(*l.theta()*pi/180.f);
             lightTrace.inSpotlight=spotCosine>=cutoffCosine;
@@ -145,6 +147,7 @@ Color Renderer::evaluatePhong(const Scene&s,const Ray&r,const HitRecord&h,PhongT
         }
         lightTrace.shadowRay=Ray(h.point+N*eps_,lightTrace.direction);
 
+        // teste de sombra: verificar se o raio da luz atinge algum objeto antes do ponto de interseção
         for(std::size_t index=0;lightTrace.active&&lightTrace.inSpotlight&&index<s.objects.size();++index){
             const auto& object=s.objects[index];
             ShadowStep step;
@@ -164,6 +167,7 @@ Color Renderer::evaluatePhong(const Scene&s,const Ray&r,const HitRecord&h,PhongT
             if(lightTrace.inShadow)break;
         }
 
+        // passou no teste de sombra, calcular contribuição difusa e especular
         if(!lightTrace.inShadow&&lightTrace.active&&lightTrace.inSpotlight){
             lightTrace.normalDotLight=N.dot(lightTrace.direction);
             lightTrace.diffuseFactor=std::max(0.f,lightTrace.normalDotLight);
