@@ -1011,6 +1011,9 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             const Vector3 axisOffset=axisDirection.normalized()*displayAxisHalfLength;
             Vector3 visibleAxisStart=axisCenter-axisOffset;
             Vector3 visibleAxisEnd=axisCenter+axisOffset;
+            
+            // projetar os pontos do eixo arbitrario para coordenadas de tela
+            // valores dos pixels na tela sao armazenados em startX,startY,endX,endY
             float startX,startY,endX,endY;
             bool projected=callbacks.projectPoint(
                                visibleAxisStart,startX,startY)&&

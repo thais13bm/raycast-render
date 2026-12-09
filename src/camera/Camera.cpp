@@ -129,14 +129,18 @@ bool Camera::setPose(const Vector3& eye,const Vector3& lookAt,const Vector3& upP
     return true;
 }
 
+// projeta um ponto 3D para coordenadas de tela (pixels);
 bool Camera::projectPoint(const Vector3& point,int width,int height,
                           float& pixelX,float& pixelY)const{
     if(width<=0||height<=0)return false;
 
     const Vector3 relative=point-eye_;
     const float depth=relative.dot(-w_);
+    
+    // se o ponto estiver atras da camera, nao ha projecao
     if(depth<=1e-8f)return false;
-
+    
+    // projecao paralela
     if(projection_==Projection::Parallel){
         const float thetaRadians=projectionTheta_*pi/180.f;
         const float lateralDistance=
@@ -153,6 +157,7 @@ bool Camera::projectPoint(const Vector3& point,int width,int height,
         return std::isfinite(pixelX)&&std::isfinite(pixelY);
     }
 
+    // projecao perspectiva
     const float sx=relative.dot(u_)*focalLength_/depth;
     const float sy=relative.dot(v_)*focalLength_/depth;
     const float xmin=windowCenter_.x-windowWidth_/2.f;

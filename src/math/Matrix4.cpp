@@ -10,12 +10,14 @@ constexpr float pi = 3.14159265358979323846f;
 constexpr float degreesToRadians = pi / 180.0f;
 }
 
+// construtor padrão: matriz identidade
 Matrix4::Matrix4()
     : values_{1.0f, 0.0f, 0.0f, 0.0f,
               0.0f, 1.0f, 0.0f, 0.0f,
               0.0f, 0.0f, 1.0f, 0.0f,
               0.0f, 0.0f, 0.0f, 1.0f} {}
 
+// construtor com valores fornecidos
 Matrix4::Matrix4(std::array<float, 16> values)
     : values_(values) {}
 
@@ -189,64 +191,6 @@ Matrix4 Matrix4::rotationAroundAxis(const Ray& axis, float degrees) {
            worldToCamera * toOrigin;
 }
 
-// Rotacao de um vetor "from" para um vetor "to" usando o metodo de quaternion.
-Matrix4 Matrix4::rotationFromTo(const Vector3& from, const Vector3& to) {
-    const float fromLength = std::hypot(from.x, from.y, from.z);
-    const float toLength = std::hypot(to.x, to.y, to.z);
-    if (!std::isfinite(fromLength) || !std::isfinite(toLength) ||
-        fromLength < 1.0e-8f || toLength < 1.0e-8f) {
-        throw std::invalid_argument(
-            "Rotation vectors must be finite and non-zero.");
-    }
-
-    const Vector3 normalizedFrom = from / fromLength;
-    const Vector3 normalizedTo = to / toLength;
-    const float cosine = std::clamp(
-        normalizedFrom.dot(normalizedTo), -1.0f, 1.0f);
-    Vector3 quaternionVector;
-    float quaternionW;
-    if (cosine < -1.0f + 1.0e-6f) {
-        Vector3 basis;
-        if (std::abs(normalizedFrom.x) <= std::abs(normalizedFrom.y) &&
-            std::abs(normalizedFrom.x) <= std::abs(normalizedFrom.z)) {
-            basis = {1.0f, 0.0f, 0.0f};
-        } else if (std::abs(normalizedFrom.y) <=
-                   std::abs(normalizedFrom.z)) {
-            basis = {0.0f, 1.0f, 0.0f};
-        } else {
-            basis = {0.0f, 0.0f, 1.0f};
-        }
-        quaternionVector = normalizedFrom.cross(basis).normalized();
-        quaternionW = 0.0f;
-    } else {
-        quaternionW = 1.0f + cosine;
-        quaternionVector = normalizedFrom.cross(normalizedTo);
-        const float quaternionLength = std::sqrt(
-            quaternionW * quaternionW +
-            quaternionVector.x * quaternionVector.x +
-            quaternionVector.y * quaternionVector.y +
-            quaternionVector.z * quaternionVector.z);
-        quaternionW /= quaternionLength;
-        quaternionVector = quaternionVector / quaternionLength;
-    }
-
-    const float x = quaternionVector.x;
-    const float y = quaternionVector.y;
-    const float z = quaternionVector.z;
-    const float w = quaternionW;
-    Matrix4 result;
-    result(0, 0) = 1.0f - 2.0f * (y * y + z * z);
-    result(0, 1) = 2.0f * (x * y - z * w);
-    result(0, 2) = 2.0f * (x * z + y * w);
-    result(1, 0) = 2.0f * (x * y + z * w);
-    result(1, 1) = 1.0f - 2.0f * (x * x + z * z);
-    result(1, 2) = 2.0f * (y * z - x * w);
-    result(2, 0) = 2.0f * (x * z - y * w);
-    result(2, 1) = 2.0f * (y * z + x * w);
-    result(2, 2) = 1.0f - 2.0f * (x * x + y * y);
-    return result;
-}
-
 float& Matrix4::operator()(std::size_t row, std::size_t column) {
     if (row >= 4 || column >= 4) {
         throw std::out_of_range("Matrix4 index out of range.");
@@ -323,4 +267,64 @@ Vector3 Matrix4::transformDirection(const Vector3& direction) const {
             (*this)(2, 1) * direction.y +
             (*this)(2, 2) * direction.z
     };
+}
+
+
+
+// Rotacao de um vetor "from" para um vetor "to" usando o metodo de quaternion.
+Matrix4 Matrix4::rotationFromTo(const Vector3& from, const Vector3& to) {
+    const float fromLength = std::hypot(from.x, from.y, from.z);
+    const float toLength = std::hypot(to.x, to.y, to.z);
+    if (!std::isfinite(fromLength) || !std::isfinite(toLength) ||
+        fromLength < 1.0e-8f || toLength < 1.0e-8f) {
+        throw std::invalid_argument(
+            "Rotation vectors must be finite and non-zero.");
+    }
+
+    const Vector3 normalizedFrom = from / fromLength;
+    const Vector3 normalizedTo = to / toLength;
+    const float cosine = std::clamp(
+        normalizedFrom.dot(normalizedTo), -1.0f, 1.0f);
+    Vector3 quaternionVector;
+    float quaternionW;
+    if (cosine < -1.0f + 1.0e-6f) {
+        Vector3 basis;
+        if (std::abs(normalizedFrom.x) <= std::abs(normalizedFrom.y) &&
+            std::abs(normalizedFrom.x) <= std::abs(normalizedFrom.z)) {
+            basis = {1.0f, 0.0f, 0.0f};
+        } else if (std::abs(normalizedFrom.y) <=
+                   std::abs(normalizedFrom.z)) {
+            basis = {0.0f, 1.0f, 0.0f};
+        } else {
+            basis = {0.0f, 0.0f, 1.0f};
+        }
+        quaternionVector = normalizedFrom.cross(basis).normalized();
+        quaternionW = 0.0f;
+    } else {
+        quaternionW = 1.0f + cosine;
+        quaternionVector = normalizedFrom.cross(normalizedTo);
+        const float quaternionLength = std::sqrt(
+            quaternionW * quaternionW +
+            quaternionVector.x * quaternionVector.x +
+            quaternionVector.y * quaternionVector.y +
+            quaternionVector.z * quaternionVector.z);
+        quaternionW /= quaternionLength;
+        quaternionVector = quaternionVector / quaternionLength;
+    }
+
+    const float x = quaternionVector.x;
+    const float y = quaternionVector.y;
+    const float z = quaternionVector.z;
+    const float w = quaternionW;
+    Matrix4 result;
+    result(0, 0) = 1.0f - 2.0f * (y * y + z * z);
+    result(0, 1) = 2.0f * (x * y - z * w);
+    result(0, 2) = 2.0f * (x * z + y * w);
+    result(1, 0) = 2.0f * (x * y + z * w);
+    result(1, 1) = 1.0f - 2.0f * (x * x + z * z);
+    result(1, 2) = 2.0f * (y * z - x * w);
+    result(2, 0) = 2.0f * (x * z - y * w);
+    result(2, 1) = 2.0f * (y * z + x * w);
+    result(2, 2) = 1.0f - 2.0f * (x * x + y * y);
+    return result;
 }
