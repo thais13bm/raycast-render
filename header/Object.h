@@ -14,10 +14,13 @@ class Object{
     Matrix4 shearMatrix_;
 
 protected:
-    virtual Vector3 shearPivot()const;
     virtual void transformAttributes(const Matrix4& translation,
                                     const Matrix4& rotation,
                                     const Matrix4& scale)=0;
+    virtual void transformAttributesWithPivot(const Matrix4& translation,
+                                             const Matrix4& rotation,
+                                             const Matrix4& scale,
+                                             const Vector3& pivot);
     virtual void transformGeometryGlobal(const Matrix4& transformation)=0;
     const Matrix4& shearMatrix()const;
     static float requireUniformPositiveScale(const Matrix4& scale);
@@ -33,11 +36,13 @@ public:
     void setTranslation(float x,float y,float z);
     void setScale(float x,float y,float z);
     void setRotation(float x,float y,float z);
-    // Applies X, then Y, then Z shear angles around the mesh's minimum corner.
+    // Applies X, then Y, then Z shear angles to supported objects.
     void setShear(float x,float y,float z);
     void rotateAroundAxis(const Ray& axis,float degrees);
     void mirrorRelativeToPlane(const Vector3& point,const Vector3& normal);
     virtual bool supportsShear()const;
     // Bakes the pending transform matrices into the object's geometry.
     void applyTransformations();
+    // Uses a shared pivot for object types that support grouped transforms.
+    void applyTransformationsWithPivot(const Vector3& pivot);
 };

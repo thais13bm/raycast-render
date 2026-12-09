@@ -34,8 +34,9 @@ class Mesh: public Object{
     void updateAABB();
     const MeshVertex& vertexById(int)const;
     std::array<Vector3,3> faceVertices(const MeshFace&)const;
-    Vector3 shearPivot()const override;
     void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;
+    void transformAttributesWithPivot(const Matrix4&,const Matrix4&,
+                                      const Matrix4&,const Vector3&) override;
     void transformGeometryGlobal(const Matrix4&) override;
 
 public:

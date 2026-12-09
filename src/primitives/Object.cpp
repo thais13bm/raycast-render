@@ -54,19 +54,18 @@ void Object::setShear(float x,float y,float z){
         throw std::logic_error(
             "Shear transformations are only supported for meshes.");
 
-    const Vector3 pivot=shearPivot();
-    const Matrix4 toOrigin=Matrix4::translation(-pivot.x,-pivot.y,-pivot.z);
-    const Matrix4 fromOrigin=Matrix4::translation(pivot.x,pivot.y,pivot.z);
-    const Matrix4 shear=Matrix4::shearZ(z)*Matrix4::shearY(y)*Matrix4::shearX(x);
-    shearMatrix_=fromOrigin*shear*toOrigin;
-}
-
-Vector3 Object::shearPivot()const{
-    return {0.0f,0.0f,0.0f};
+    shearMatrix_=Matrix4::shearZ(z)*Matrix4::shearY(y)*Matrix4::shearX(x);
 }
 
 bool Object::supportsShear()const{
     return false;
+}
+
+void Object::transformAttributesWithPivot(const Matrix4& translation,
+                                          const Matrix4& rotation,
+                                          const Matrix4& scale,
+                                          const Vector3&){
+    transformAttributes(translation,rotation,scale);
 }
 
 const Matrix4& Object::shearMatrix()const{
@@ -75,6 +74,15 @@ const Matrix4& Object::shearMatrix()const{
 
 void Object::applyTransformations(){
     transformAttributes(translationMatrix_,rotationMatrix_,scaleMatrix_);
+    translationMatrix_=Matrix4();
+    scaleMatrix_=Matrix4();
+    rotationMatrix_=Matrix4();
+    shearMatrix_=Matrix4();
+}
+
+void Object::applyTransformationsWithPivot(const Vector3& pivot){
+    transformAttributesWithPivot(
+        translationMatrix_,rotationMatrix_,scaleMatrix_,pivot);
     translationMatrix_=Matrix4();
     scaleMatrix_=Matrix4();
     rotationMatrix_=Matrix4();

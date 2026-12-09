@@ -16,7 +16,7 @@ public:
     static Matrix4 rotationX(float degrees);
     static Matrix4 rotationY(float degrees);
     static Matrix4 rotationZ(float degrees);
-    // Applies x += y*tan(angle), y += z*tan(angle), and z += x*tan(angle).
+    // Applies x += y*tan(angle), y += x*tan(angle), and z += x*tan(angle).
     static Matrix4 shearX(float degrees);
     static Matrix4 shearY(float degrees);
     static Matrix4 shearZ(float degrees);

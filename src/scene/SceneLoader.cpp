@@ -5,6 +5,7 @@
 #include "Plane.h"
 #include "Sphere.h"
 #include "Texture.h"
+#include <algorithm>
 #include <fstream>
 #include <filesystem>
 #include <map>
@@ -109,7 +110,8 @@ static std::vector<Transformation> readOptionalTransformations(
 }
 
 static void applyTransformations(
-    Object& object,const std::vector<Transformation>& transformations){
+    Object& object,const std::vector<Transformation>& transformations,
+    const Vector3* pivot=nullptr){
     for(const Transformation& transformation:transformations){
         const Vector3& values=transformation.values;
         if(transformation.type=='T'){
@@ -122,7 +124,10 @@ static void applyTransformations(
             object.setShear(values.x,values.y,values.z);
         }
     }
-    if(!transformations.empty())object.applyTransformations();
+    if(!transformations.empty()){
+        if(pivot)object.applyTransformationsWithPivot(*pivot);
+        else object.applyTransformations();
+    }
 }
 
 static void addObjectWithOptionalTransformations(
@@ -153,9 +158,26 @@ static void addCustomInstance(
     std::istream& input,std::string& pending,bool& hasPending){
     const std::vector<Transformation> transformations=
         readOptionalTransformations(input,pending,hasPending);
+    Vector3 groupPivot(0.f,0.f,0.f);
+    bool hasMesh=false;
+    for(const std::shared_ptr<Object>& original:definition){
+        const auto mesh=std::dynamic_pointer_cast<Mesh>(original);
+        if(!mesh)continue;
+        const Vector3 meshMinimum(
+            mesh->getMinX(),mesh->getMinY(),mesh->getMinZ());
+        if(!hasMesh){
+            groupPivot=meshMinimum;
+            hasMesh=true;
+        }else{
+            groupPivot.x=std::min(groupPivot.x,meshMinimum.x);
+            groupPivot.y=std::min(groupPivot.y,meshMinimum.y);
+            groupPivot.z=std::min(groupPivot.z,meshMinimum.z);
+        }
+    }
     for(const std::shared_ptr<Object>& original:definition){
         std::shared_ptr<Object> instance=original->clone();
-        applyTransformations(*instance,transformations);
+        applyTransformations(*instance,transformations,
+                             hasMesh?&groupPivot:nullptr);
         objects.push_back(std::move(instance));
     }
 }

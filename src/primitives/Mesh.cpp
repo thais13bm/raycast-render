@@ -186,15 +186,33 @@ float Mesh::getMinZ()const{
     return boundsValid_?boundsMin_.z:minimumCoordinates(vertices_).z;
 }
 
-Vector3 Mesh::shearPivot()const{
-    return boundsValid_?boundsMin_:minimumCoordinates(vertices_);
-}
-
 void Mesh::transformAttributes(const Matrix4& translation,const Matrix4& rotation,
                                const Matrix4& scale){
+    if(vertices_.empty()){
+        updateAABB();
+        return;
+    }
+
+    const Vector3 pivot=boundsValid_?boundsMin_:minimumCoordinates(vertices_);
+    transformAttributesWithPivot(translation,rotation,scale,pivot);
+}
+
+void Mesh::transformAttributesWithPivot(const Matrix4& translation,
+                                        const Matrix4& rotation,
+                                        const Matrix4& scale,
+                                        const Vector3& pivot){
+    if(vertices_.empty()){
+        updateAABB();
+        return;
+    }
+
+    const Matrix4 toOrigin=Matrix4::translation(-pivot.x,-pivot.y,-pivot.z);
+    const Matrix4 fromOrigin=Matrix4::translation(pivot.x,pivot.y,pivot.z);
+    const Matrix4 transformation=
+        translation*rotation*fromOrigin*shearMatrix()*scale*toOrigin;
+
     for(auto& vertex:vertices_){
-        vertex.position=Matrix4::transformPoint(
-            vertex.position,translation,rotation,shearMatrix(),scale);
+        vertex.position=transformation.multiplyPoint(vertex.position);
     }
     updateAABB();
 }
