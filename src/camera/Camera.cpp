@@ -229,9 +229,11 @@ Ray Camera::generateRay(int px,int py,int width,int height,
     const float thetaRadians=theta*pi/180.f;
     const float lateralScale=std::cos(thetaRadians);
     
+    // origem dos raios é o ponto na janela da camera
     const Vector3 origin=eye_-w_*focalLength_+u_*sx+v_*sy;
 
-
+    // direcao dos raios e obliqua, inclinada em theta graus em relacao ao plano da janela
+    // calculada pela transformacao de coordenadas da base da camera para a base do mundo
     const Vector3 direction=
         u_*(lateralScale*std::cos(alphaRadians))+
         v_*(lateralScale*std::sin(alphaRadians))-
