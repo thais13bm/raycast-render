@@ -351,9 +351,11 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
         const float imageLogicalWidth=logicalWindowWidth-sidePanelWidth;
         const bool cursorOverImage=cursorX>=0.0&&cursorX<imageLogicalWidth&&
             cursorY>=toolbarHeight&&cursorY<logicalWindowHeight;
+        // quando o mouse foi capturado pela GUI
         const bool mouseCaptured=ImGui::GetIO().WantCaptureMouse;
 
         // parte do picking
+        // botao esquerdo pressionado e ja soltou o botao esquerdo, sem arrastar a camera, cursor sobre a imagem e mouse nao capturado
         if(leftButtonDown&&!previousLeftButtonDown&&!rightButtonDown&&
            cursorOverImage&&!mouseCaptured){
             const int pixelX=static_cast<int>(
