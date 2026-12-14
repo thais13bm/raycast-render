@@ -40,9 +40,11 @@ Cone::Cone(const Vector3& baseCenter,const Vector3& direction,float radius,float
     Cone(baseCenter,direction,radius,height,Material(),hasBase){}
 
 Cone::Cone(const Vector3& baseCenter,const Vector3& direction,float radius,float height,const Material& material,bool hasBase):
-    baseCenter_(baseCenter),axis_(direction.normalized()),radius_(radius),height_(height),hasBase_(hasBase),material_(material){
+    baseCenter_(baseCenter),axis_(direction.normalized()),radius_(radius),
+    height_(height),hasBase_(hasBase){
     if(direction.length()<epsilon)throw std::invalid_argument("A direcao do cone nao pode ser nula");
     if(radius<=0||height<=0)throw std::invalid_argument("O raio e a altura do cone devem ser positivos");
+    setMaterial(material);
 }
 
 std::shared_ptr<Object> Cone::clone()const{

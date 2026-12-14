@@ -14,6 +14,7 @@ class Object{
     Matrix4 shearMatrix_;
 
 protected:
+    Material material_;
     virtual void transformAttributes(const Matrix4& translation,
                                     const Matrix4& rotation,
                                     const Matrix4& scale)=0;
@@ -32,6 +33,8 @@ public:
     virtual bool intersect(const Ray&,float,float,HitRecord&,std::vector<std::string>* details=nullptr)const=0;
     virtual std::string debugDescription()const;
     virtual void writeSceneFormat(std::ostream& output)const=0;
+    const Material& getMaterial()const;
+    void setMaterial(const Material& material);
 
     void setTranslation(float x,float y,float z);
     void setScale(float x,float y,float z);

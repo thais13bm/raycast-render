@@ -13,7 +13,9 @@ static Vector3 normalFromPoints(const Vector3& first,const Vector3& second,const
 }
 
 Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material):
-    point_(point),normal_(normal.normalized()),material_(material){}
+    point_(point),normal_(normal.normalized()){
+    setMaterial(material);
+}
 
 Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material,
              const TextureMatrix& texture,const std::string& texturePath,
@@ -23,8 +25,9 @@ Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material
 
 Plane::Plane(const Vector3& point,const Vector3& normal,const Material& material,
              std::vector<PlaneTextureLayer> textures):
-    point_(point),normal_(normal.normalized()),material_(material),
+    point_(point),normal_(normal.normalized()),
     textures_(std::move(textures)){
+    setMaterial(material);
 
     // Validacao das texturas
     for(const PlaneTextureLayer& layer:textures_){

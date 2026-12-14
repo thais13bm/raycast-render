@@ -4,6 +4,14 @@
 
 Object::~Object() = default;
 
+const Material& Object::getMaterial()const{
+    return material_;
+}
+
+void Object::setMaterial(const Material& material){
+    material_=material;
+}
+
 float Object::requireUniformPositiveScale(const Matrix4& scale){
     const float x=scale(0,0),y=scale(1,1),z=scale(2,2);
     constexpr float epsilon=1.0e-6f;

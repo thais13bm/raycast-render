@@ -114,7 +114,8 @@ Mesh::Mesh(std::vector<MeshVertex> vertices,std::vector<MeshFace> faces):
     Mesh(std::move(vertices),std::move(faces),Material()){}
 
 Mesh::Mesh(std::vector<MeshVertex> vertices,std::vector<MeshFace> faces,const Material& material):
-    vertices_(std::move(vertices)),faces_(std::move(faces)),material_(material){
+    vertices_(std::move(vertices)),faces_(std::move(faces)){
+    setMaterial(material);
     edges_=buildEdges(faces_);
     updateAABB();
 }

@@ -47,9 +47,11 @@ Cylinder::Cylinder(const Vector3& baseCenter,const Vector3& direction,float radi
     Cylinder(baseCenter,direction,radius,height,Material(),hasCaps){}
 
 Cylinder::Cylinder(const Vector3& baseCenter,const Vector3& direction,float radius,float height,const Material& material,bool hasCaps):
-    baseCenter_(baseCenter),axis_(direction.normalized()),radius_(radius),height_(height),hasCaps_(hasCaps),material_(material){
+    baseCenter_(baseCenter),axis_(direction.normalized()),radius_(radius),
+    height_(height),hasCaps_(hasCaps){
     if(direction.length()<epsilon)throw std::invalid_argument("A direcao do cilindro nao pode ser nula");
     if(radius<=0||height<=0)throw std::invalid_argument("O raio e a altura do cilindro devem ser positivos");
+    setMaterial(material);
 }
 
 std::shared_ptr<Object> Cylinder::clone()const{

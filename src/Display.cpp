@@ -19,7 +19,7 @@ namespace{
 constexpr float displayScale=1.4f;
 constexpr float toolbarHeight=40.f;
 constexpr float interfaceScale=1.6f;
-constexpr float sidePanelWidth=320.f;
+constexpr float sidePanelWidth=530.f;
 
 void handleWindowClose(GLFWwindow* window){
     bool* closeRequested=static_cast<bool*>(glfwGetWindowUserPointer(window));
@@ -311,6 +311,10 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     float scale[3]={1.f,1.f,1.f};
     float shear[3]={0.f,0.f,0.f};
     float rotation[3]={0.f,0.f,0.f};
+    float transformMaterialKa[3]={0.1f,0.1f,0.1f};
+    float transformMaterialKd[3]={0.7f,0.7f,0.7f};
+    float transformMaterialKs[3]={1.f,1.f,1.f};
+    float transformMaterialShininess=32.f;
     float axisStart[3]={0.f,0.f,0.f};
     float axisEnd[3]={0.f,1.f,0.f};
     float axisDegrees=0.f;
@@ -320,6 +324,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
     int rotationMode=0;
     bool showArbitraryAxis=true;
     std::string transformError;
+    std::string materialError;
     std::string inputError;
     std::string cameraError;
     std::string lightError;
@@ -601,9 +606,9 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             }
 
             ImGui::SeparatorText("Material");
-            ImGui::InputFloat3("Ka (ambiente)",materialKa,"%.3f");
-            ImGui::InputFloat3("Kd (difuso)",materialKd,"%.3f");
-            ImGui::InputFloat3("Ks (especular)",materialKs,"%.3f");
+            ImGui::InputFloat3("Ka-ambiente",materialKa,"%.3f");
+            ImGui::InputFloat3("Kd-difuso",materialKd,"%.3f");
+            ImGui::InputFloat3("Ks-especular",materialKs,"%.3f");
             ImGui::InputFloat("Shininess",&materialShininess,1.f,5.f,"%.2f");
             if(!addObjectError.empty()){
                 ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
@@ -904,6 +909,37 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             if(!transformError.empty()){
                 ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
                                    transformError.c_str());
+            }
+
+            ImGui::Spacing();
+            sectionHeading("MATERIAL",ImVec4(1.f,0.72f,0.35f,1.f));
+            ImGui::BeginDisabled(!hasSelection);
+            if(ImGui::InputFloat3("Ka-ambiente",transformMaterialKa,"%.3f"))
+                materialError.clear();
+            if(ImGui::InputFloat3("Kd-difuso",transformMaterialKd,"%.3f"))
+                materialError.clear();
+            if(ImGui::InputFloat3("Ks-especular",transformMaterialKs,"%.3f"))
+                materialError.clear();
+            if(ImGui::InputFloat("Shininess",&transformMaterialShininess,1.f,5.f,"%.2f"))
+                materialError.clear();
+            if(ImGui::Button("MUDAR MATERIAL",ImVec2(-1.f,0.f))){
+                materialError=callbacks.changeSelectedMaterial(
+                    Color(transformMaterialKa[0],transformMaterialKa[1],
+                          transformMaterialKa[2]),
+                    Color(transformMaterialKd[0],transformMaterialKd[1],
+                          transformMaterialKd[2]),
+                    Color(transformMaterialKs[0],transformMaterialKs[1],
+                          transformMaterialKs[2]),
+                    transformMaterialShininess);
+                if(materialError.empty()){
+                    callbacks.render(framebuffer);
+                    previewActive=false;
+                }
+            }
+            ImGui::EndDisabled();
+            if(!materialError.empty()){
+                ImGui::TextColored(ImVec4(1.f,0.38f,0.35f,1.f),"%s",
+                                   materialError.c_str());
             }
         }
         ImGui::End();

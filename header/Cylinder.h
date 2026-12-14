@@ -8,7 +8,6 @@ class Cylinder: public Object{
     float   radius_;
     float   height_;
     bool    hasCaps_;
-    Material material_;
     void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;
     void transformGeometryGlobal(const Matrix4&) override;
 public:

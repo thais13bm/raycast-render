@@ -4,7 +4,10 @@
 #include <sstream>
 #include <iomanip>
 
-Sphere::Sphere(const Vector3&c,float r,const Material&m):center_(c),radius_(r),material_(m){}
+Sphere::Sphere(const Vector3&c,float r,const Material&m):
+    center_(c),radius_(r){
+    setMaterial(m);
+}
 
 std::shared_ptr<Object> Sphere::clone()const{
     return std::make_shared<Sphere>(*this);

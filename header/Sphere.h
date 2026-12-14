@@ -5,7 +5,6 @@
 class Sphere: public Object{
     Vector3 center_;
     float   radius_;
-    Material material_;
     void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;
     void transformGeometryGlobal(const Matrix4&) override;
 public:

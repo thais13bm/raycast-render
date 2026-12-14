@@ -230,6 +230,31 @@ int main(int argc, char* argv[])
                     return std::string(error.what());
                 }
             },
+            [&scene](const Color& ka,const Color& kd,const Color& ks,
+                     float shininess) {
+                if(!scene.selectedObjectIndex||
+                   *scene.selectedObjectIndex>=scene.objects.size()){
+                    return std::string("Selecione um objeto antes de mudar o material.");
+                }
+                const auto finiteColor=[](const Color& value) {
+                    return std::isfinite(value.r)&&std::isfinite(value.g)&&
+                        std::isfinite(value.b);
+                };
+                if(!finiteColor(ka)||!finiteColor(kd)||!finiteColor(ks)){
+                    return std::string("Ka, Kd e Ks devem conter valores finitos.");
+                }
+                if(!std::isfinite(shininess)||shininess<=0.f){
+                    return std::string("Shininess deve ser finito e maior que zero.");
+                }
+                Object& object=*scene.objects[*scene.selectedObjectIndex];
+                Material material=object.getMaterial();
+                material.ka=ka;
+                material.kd=kd;
+                material.ks=ks;
+                material.shininess=shininess;
+                object.setMaterial(material);
+                return std::string();
+            },
             [&scene]() {
                 const Vector3 eye=scene.camera.getEye();
                 return Display::CameraPose{

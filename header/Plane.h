@@ -19,7 +19,6 @@ class Plane: public Object{
     Vector3 normal_;
     Vector3 textureU_;
     Vector3 textureV_;
-    Material material_;
     std::vector<PlaneTextureLayer> textures_;
     const PlaneTextureLayer* textureForPoint(const Vector3&)const;
     void transformAttributes(const Matrix4&,const Matrix4&,const Matrix4&) override;

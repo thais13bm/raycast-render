@@ -62,6 +62,7 @@ public:
         std::function<bool()> deselectObject;
         std::function<bool()> hasSelection;
         std::function<std::string(const TransformRequest&)> applyTransform;
+        std::function<std::string(const Color&,const Color&,const Color&,float)> changeSelectedMaterial;
         std::function<CameraPose()> cameraPose;
         std::function<std::string(const CameraPose&)> setCameraPose;
         std::function<bool(const Vector3&,float&,float&)> projectPoint;

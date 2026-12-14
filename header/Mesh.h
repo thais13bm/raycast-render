@@ -25,7 +25,6 @@ class Mesh: public Object{
     std::vector<MeshVertex> vertices_;
     std::vector<MeshEdge> edges_;
     std::vector<MeshFace> faces_;
-    Material material_;
     Vector3 boundsMin_;
     Vector3 boundsMax_;
     bool boundsValid_=false;
