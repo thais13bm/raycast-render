@@ -137,7 +137,7 @@ Matrix4 Matrix4::shearZ(float degrees) {
         throw std::invalid_argument("Shear angle must be finite.");
     }
     Matrix4 result;
-    result(2, 0) = std::tan(degrees * degreesToRadians);
+    result(2, 1) = std::tan(degrees * degreesToRadians);
     return result;
 }
 
