@@ -21,6 +21,11 @@ light point
 300 300 1000
 0.4 0.4 0.4
 
+# parametros:
+# posicao
+# direcao
+# angulo
+# cor
 light spot
 50 120 100
 0 -0.861908495 -0.507063866
@@ -45,24 +50,28 @@ light spot
 50
 0 0 3
 
+# em cima do microfone
 light spot
 112.5 100 70
 0 -1 0
 30
 0 0 7
 
+# no fim da passarela - 1
 light spot
 100 60 250
 0 -1 0
 45
 0 0 7
 
+# no fim da passarela - 2
 light spot
 140 60 250
 0 -1 0
 45
 0 0 7
 
+# no meio da passarela
 light spot
 112.5 60 150
 0 -1 0
