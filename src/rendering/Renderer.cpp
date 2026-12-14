@@ -12,8 +12,7 @@ static Color sampleTexture(const TextureMatrix& texture,float u,float v){
     const std::size_t height=texture.size();
     const std::size_t width=texture[0].size();
 
-    // Funcoes auxiliares para lidar com coordenadas de textura fora do intervalo [0, 1]
-    // wrap: mapeia coordenadas de textura para o intervalo [0, 1]
+    // wrap: mapeia coordenadas de textura para o intervalo [0, 1]; permite repetir a textura indefinidamente
     const auto wrap=[](float coordinate){
         coordinate-=std::floor(coordinate);
         return coordinate<0.f?coordinate+1.f:coordinate;
@@ -25,19 +24,10 @@ static Color sampleTexture(const TextureMatrix& texture,float u,float v){
         return static_cast<std::size_t>(wrapped<0?wrapped+signedSize:wrapped);
     };
     
-    const float x=wrap(u)*static_cast<float>(width)-0.5f;
-    const float y=(1.f-wrap(v))*static_cast<float>(height)-0.5f;
-    const long x0=static_cast<long>(std::floor(x));
-    const long y0=static_cast<long>(std::floor(y));
-    const float tx=x-static_cast<float>(x0);
-    const float ty=y-static_cast<float>(y0);
+    const long x=static_cast<long>(std::floor(wrap(u)*width));
+    const long y=static_cast<long>(std::floor((1.f-wrap(v))*height));
 
-    // Interpolacao bilinear da textura
-    const Color top=texture[wrapIndex(y0,height)][wrapIndex(x0,width)]*(1.f-tx)+
-                    texture[wrapIndex(y0,height)][wrapIndex(x0+1,width)]*tx;
-    const Color bottom=texture[wrapIndex(y0+1,height)][wrapIndex(x0,width)]*(1.f-tx)+
-                       texture[wrapIndex(y0+1,height)][wrapIndex(x0+1,width)]*tx;
-    return top*(1.f-ty)+bottom*ty;
+    return texture[wrapIndex(y,height)][wrapIndex(x,width)];
 }
 
 
