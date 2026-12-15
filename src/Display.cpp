@@ -862,7 +862,7 @@ void Display::show(Framebuffer& framebuffer,const Callbacks& callbacks,
             }
             ImGui::Spacing();
             ImGui::TextUnformatted("Rotacao");
-            const char* rotationModes[]={"Eixos XYZ","Eixo arbitrario"};
+            const char* rotationModes[]={"Eixos XYZ / Eixo local","Eixo arbitrario"};
             ImGui::SetNextItemWidth(-1.f);
             if(ImGui::Combo("##rotationMode",&rotationMode,rotationModes,2)){
                 if(rotationMode==1)showArbitraryAxis=true;
