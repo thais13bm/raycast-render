@@ -158,14 +158,17 @@ int main(int argc, char* argv[])
 
         std::cout << "Rendering completed.\n";
 
-        const Display::Callbacks displayCallbacks{
+        Display::Callbacks displayCallbacks;
+        displayCallbacks.orbitCamera =
             [&scene, &renderer](float deltaX, float deltaY, Framebuffer& target) {
                 scene.camera.orbit(deltaX, deltaY);
                 renderer.render(scene, target);
-            },
+            };
+        displayCallbacks.render =
             [&scene, &renderer](Framebuffer& target) {
                 renderer.render(scene, target);
-            },
+            };
+        displayCallbacks.pickObject =
             [&scene, &renderer](int pixelX, int pixelY, int width, int height) {
                 const Ray ray=scene.camera.generateRay(
                     pixelX,pixelY,width,height);
@@ -177,16 +180,19 @@ int main(int argc, char* argv[])
                     return;
                 }
                 scene.selectedObjectIndex=trace.closestHit.objectIndex;
-            },
+            };
+        displayCallbacks.deselectObject =
             [&scene]() {
                 const bool hadSelection=scene.selectedObjectIndex.has_value();
                 scene.selectedObjectIndex.reset();
                 return hadSelection;
-            },
+            };
+        displayCallbacks.hasSelection =
             [&scene]() {
                 return scene.selectedObjectIndex.has_value()&&
                     *scene.selectedObjectIndex<scene.objects.size();
-            },
+            };
+        displayCallbacks.applyTransform =
             [&scene](const Display::TransformRequest& request) {
                 if(!scene.selectedObjectIndex||
                    *scene.selectedObjectIndex>=scene.objects.size()){
@@ -229,7 +235,8 @@ int main(int argc, char* argv[])
                 }catch(const std::exception& error){
                     return std::string(error.what());
                 }
-            },
+            };
+        displayCallbacks.changeSelectedMaterial =
             [&scene](const Color& ka,const Color& kd,const Color& ks,
                      float shininess) {
                 if(!scene.selectedObjectIndex||
@@ -254,7 +261,8 @@ int main(int argc, char* argv[])
                 material.shininess=shininess;
                 object.setMaterial(material);
                 return std::string();
-            },
+            };
+        displayCallbacks.cameraPose =
             [&scene]() {
                 const Vector3 eye=scene.camera.getEye();
                 return Display::CameraPose{
@@ -269,7 +277,8 @@ int main(int argc, char* argv[])
                     scene.camera.getProjectionAlpha(),
                     scene.camera.getProjectionTheta()
                 };
-            },
+            };
+        displayCallbacks.setCameraPose =
             [&scene](const Display::CameraPose& pose) {
                 if(!std::isfinite(pose.windowCenter.x)||
                    !std::isfinite(pose.windowCenter.y)||
@@ -296,20 +305,25 @@ int main(int argc, char* argv[])
                 }
                 scene.camera=updatedCamera;
                 return std::string();
-            },
+            };
+        displayCallbacks.projectPoint =
             [&scene,framebufferWidth,framebufferHeight](
                 const Vector3& point,float& pixelX,float& pixelY) {
                 return scene.camera.projectPoint(
                     point,framebufferWidth,framebufferHeight,pixelX,pixelY);
-            },
+            };
+        displayCallbacks.traceClosestHit =
             [&scene, &renderer](const Ray& ray) {
                 return renderer.traceClosestHit(scene, ray);
-            },
+            };
+        displayCallbacks.tracePhong =
             [&scene, &renderer](const Ray& ray, const HitRecord& hit) {
                 return renderer.tracePhong(scene, ray, hit);
-            },
+            };
+        displayCallbacks.defaultSavePath =
             (sceneFile.parent_path()/
-             (sceneFile.stem().string()+"_salva.txt")).string(),
+             (sceneFile.stem().string()+"_salva.txt")).string();
+        displayCallbacks.saveScene =
             [&scene](const std::string& path) {
                 try{
                     SceneSaver::saveToFile(scene,path);
@@ -317,7 +331,8 @@ int main(int argc, char* argv[])
                 }catch(const std::exception& error){
                     return std::string(error.what());
                 }
-            },
+            };
+        displayCallbacks.addObject =
             [&scene](const Display::AddObjectRequest& request) {
                 const auto finiteVector=[](const Vector3& value) {
                     return std::isfinite(value.x)&&std::isfinite(value.y)&&
@@ -382,7 +397,8 @@ int main(int argc, char* argv[])
                 }catch(const std::exception& error){
                     return std::string(error.what());
                 }
-            },
+            };
+        displayCallbacks.removeSelectedObject =
             [&scene]() {
                 if(!scene.selectedObjectIndex||
                    *scene.selectedObjectIndex>=scene.objects.size()){
@@ -393,7 +409,8 @@ int main(int argc, char* argv[])
                     static_cast<std::ptrdiff_t>(*scene.selectedObjectIndex));
                 scene.selectedObjectIndex.reset();
                 return std::string();
-            },
+            };
+        displayCallbacks.copySelectedObject =
             [&scene](const Vector3& translation) {
                 if(!scene.selectedObjectIndex||
                    *scene.selectedObjectIndex>=scene.objects.size()){
@@ -415,10 +432,12 @@ int main(int argc, char* argv[])
                 }catch(const std::exception& error){
                     return std::string(error.what());
                 }
-            },
+            };
+        displayCallbacks.ambientLight =
             [&scene]() {
                 return scene.ambientLight;
-            },
+            };
+        displayCallbacks.setAmbientLight =
             [&scene](const Color& ambientLight) {
                 if(!std::isfinite(ambientLight.r)||
                    !std::isfinite(ambientLight.g)||
@@ -428,8 +447,7 @@ int main(int argc, char* argv[])
                 }
                 scene.ambientLight=ambientLight;
                 return std::string();
-            }
-        };
+            };
 
         Display::show(
             framebuffer,displayCallbacks,"CPU Ray Tracer",WIDTH,HEIGHT);
