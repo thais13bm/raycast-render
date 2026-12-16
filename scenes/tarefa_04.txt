@@ -3,7 +3,7 @@ camera
 0 0 0
 0 0 -1
 0 1 0
-90
+20
 janela
 60 60 -30
 ambient
